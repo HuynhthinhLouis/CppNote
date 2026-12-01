@@ -20,9 +20,9 @@ async function handler(req, res) {
     let tests;
     if (MODE === 'ai') {
       // Không có compiler: AI tự tính output cho từng input, rồi đối chiếu với lời giải mẫu
-      const d = await ask(`${base} Chỉ trả JSON thuần: {"title":"tên ngắn","tags":["..."],"q":"đề bài tiếng Việt, ngắn gọn, có ràng buộc","fmt":"mô tả định dạng input và output trong 1-2 câu","ref":"chương trình C++ hoàn chỉnh (có main) đọc stdin ghi stdout","inputs":["6-8 input hợp lệ: test nhỏ, test biên"],"outputs":["output đúng của từng input, cùng thứ tự, tính cẩn thận từng bước"]}. ${rule}`, deadline, { effort: 'medium', maxTokens: 5000 });
+      const d = await ask(`${base} Chỉ trả JSON thuần: {"title":"tên ngắn","tags":["..."],"q":"đề bài tiếng Việt, ngắn gọn, có ràng buộc","fmt":"mô tả định dạng input và output trong 1-2 câu","ref":"chương trình C++ hoàn chỉnh (có main) đọc stdin ghi stdout","inputs":["5-6 input hợp lệ: test nhỏ, test biên"],"outputs":["output đúng của từng input, cùng thứ tự, tính cẩn thận từng bước"]}. ${rule}`, deadline, { effort: 'low', maxTokens: 6000 });
       if (typeof d.ref !== 'string' || !Array.isArray(d.inputs) || !Array.isArray(d.outputs)) throw new Error('AI trả sai định dạng, thử lại');
-      tests = d.inputs.slice(0, 8).map((i, k) => ({ i: String(i), o: norm(d.outputs[k]) })).filter(t => t.i.length < 3000 && t.o !== '');
+      tests = d.inputs.slice(0, 6).map((i, k) => ({ i: String(i), o: norm(d.outputs[k]) })).filter(t => t.i.length < 3000 && t.o !== '');
       if (tests.length < 3) throw new Error('AI tạo chưa đủ test hợp lệ, hãy thử tạo lại');
       return res.status(200).json({ t: d.title, lv, r: RT[lv], ty, tg: [...(d.tags || []).slice(0, 3), 'AI'], q: d.q, fmt: d.fmt, ref: d.ref, tests, custom: true });
     }
