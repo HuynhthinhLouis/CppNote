@@ -2,7 +2,7 @@ const { run, norm } = require('./_judge0');
 const MODEL = process.env.OPENROUTER_MODEL || 'openrouter/free';
 const LV = { 1: 'cơ bản', 2: 'trung bình', 3: 'nâng cao' }, RT = { 1: 900, 2: 1300, 3: 1800 };
 
-async function ask(prompt) {
+async function callOnce(prompt) {
   const r = await fetch('https://openrouter.ai/api/v1/chat/completions', {
     method: 'POST',
     headers: {
@@ -11,16 +11,34 @@ async function ask(prompt) {
       'HTTP-Referer': process.env.OPENROUTER_SITE_URL || 'https://cppnote.vercel.app',
       'X-Title': 'CppNote'
     },
-    body: JSON.stringify({ model: MODEL, max_tokens: 4000, messages: [{ role: 'user', content: prompt }] })
+    body: JSON.stringify({ model: MODEL, max_tokens: 6000, messages: [{ role: 'user', content: prompt }] })
   });
-  const d = await r.json();
-  if (!r.ok) throw new Error((d.error && d.error.message) || 'OpenRouter ' + r.status);
-  const c = d.choices && d.choices[0] && d.choices[0].message && d.choices[0].message.content;
-  if (!c) throw new Error('OpenRouter không trả về nội dung, thử lại');
-  let t = c.replace(/```json|```/g, '').trim();
-  const a = t.indexOf('{'), z = t.lastIndexOf('}');
-  if (a >= 0 && z > a) t = t.slice(a, z + 1); // model miễn phí hay thêm lời dẫn quanh JSON
-  try { return JSON.parse(t); } catch { throw new Error('AI trả sai định dạng JSON, thử lại'); }
+  let d;
+  try { d = await r.json(); } catch { throw new Error('OpenRouter trả HTTP ' + r.status + ' không phải JSON'); }
+  if (!r.ok || d.error) {
+    const e = new Error((d.error && (d.error.message || JSON.stringify(d.error))) || 'OpenRouter ' + r.status);
+    e.fatal = r.status === 401 || r.status === 402 || r.status === 403; // lỗi key/quyền thì không thử lại
+    throw e;
+  }
+  const ch = d.choices && d.choices[0], m = ch && ch.message;
+  let c = m && m.content;
+  if (Array.isArray(c)) c = c.map(x => (x && x.text) || '').join('');
+  if (!c || !String(c).trim()) throw new Error('Model ' + (d.model || '?') + ' trả nội dung rỗng (finish_reason: ' + (ch && ch.finish_reason) + ')');
+  let t = String(c).replace(/```json|```/g, '').trim();
+  const i = t.indexOf('{'), j = t.lastIndexOf('}');
+  if (i >= 0 && j > i) t = t.slice(i, j + 1); // model miễn phí hay thêm lời dẫn quanh JSON
+  try { return JSON.parse(t); } catch { throw new Error('Model ' + (d.model || '?') + ' trả sai định dạng JSON'); }
+}
+
+// Router free chọn model ngẫu nhiên nên thử lại vài lần; dừng sớm để không vượt maxDuration 60s
+async function ask(prompt, deadline) {
+  let last;
+  for (let k = 0; k < 3; k++) {
+    if (k > 0 && Date.now() > deadline) break;
+    try { return await callOnce(prompt); }
+    catch (e) { last = e; if (e.fatal) throw e; }
+  }
+  throw last;
 }
 
 module.exports = async (req, res) => {
@@ -28,14 +46,15 @@ module.exports = async (req, res) => {
   if (!process.env.OPENROUTER_API_KEY) return res.status(500).json({ error: 'Thiếu OPENROUTER_API_KEY trên server' });
   const b = req.body || {}, lv = [1, 2, 3].includes(+b.lv) ? +b.lv : 1, ty = b.ty === 'mcq' ? 'mcq' : 'code';
   const topic = String(b.topic || '').slice(0, 100) || 'tự chọn một chủ đề C++ phù hợp';
+  const deadline = Date.now() + 30000; // chừa thời gian cho Judge0 trong giới hạn 60s
   try {
     if (ty === 'mcq') {
-      const d = await ask(`Tạo 1 câu trắc nghiệm C++ mức ${LV[lv]}, chủ đề "${topic}", tiếng Việt. Chỉ trả JSON thuần: {"title":"tên ngắn","tags":["..."],"q":"câu hỏi","o":["4 đáp án"],"a":<vị trí đúng 0-3>,"ex":"giải thích ngắn"}. Chỉ đúng một đáp án.`);
+      const d = await ask(`Tạo 1 câu trắc nghiệm C++ mức ${LV[lv]}, chủ đề "${topic}", tiếng Việt. Chỉ trả JSON thuần: {"title":"tên ngắn","tags":["..."],"q":"câu hỏi","o":["4 đáp án"],"a":<vị trí đúng 0-3>,"ex":"giải thích ngắn"}. Chỉ đúng một đáp án.`, deadline);
       if (!Array.isArray(d.o) || d.o.length !== 4 || !(d.a >= 0 && d.a < 4)) throw new Error('AI trả sai định dạng, thử lại');
       const idx = [0, 1, 2, 3].sort(() => Math.random() - .5);
       return res.status(200).json({ t: d.title, lv, r: RT[lv], ty, tg: [...(d.tags || []).slice(0, 3), 'AI'], q: d.q, o: idx.map(i => d.o[i]), a: idx.indexOf(d.a), ex: d.ex, custom: true });
     }
-    const d = await ask(`Tạo 1 bài lập trình C++ kiểu Codeforces mức ${LV[lv]}, chủ đề "${topic}". Chỉ trả JSON thuần: {"title":"tên ngắn","tags":["..."],"q":"đề bài tiếng Việt, ngắn gọn, có ràng buộc","fmt":"mô tả định dạng input và output trong 1-2 câu","ref":"chương trình C++ hoàn chỉnh (có main) đọc stdin ghi stdout, đúng tuyệt đối","inputs":["6-8 input hợp lệ: test nhỏ, test biên, 1-2 test lớn vừa phải"]}. Mỗi input phải đúng định dạng fmt, đáp án của mỗi input phải duy nhất (không có nhiều đáp án hợp lệ).`);
+    const d = await ask(`Tạo 1 bài lập trình C++ kiểu Codeforces mức ${LV[lv]}, chủ đề "${topic}". Chỉ trả JSON thuần: {"title":"tên ngắn","tags":["..."],"q":"đề bài tiếng Việt, ngắn gọn, có ràng buộc","fmt":"mô tả định dạng input và output trong 1-2 câu","ref":"chương trình C++ hoàn chỉnh (có main) đọc stdin ghi stdout, đúng tuyệt đối","inputs":["6-8 input hợp lệ: test nhỏ, test biên, 1-2 test lớn vừa phải"]}. Mỗi input phải đúng định dạng fmt, đáp án của mỗi input phải duy nhất (không có nhiều đáp án hợp lệ).`, deadline);
     if (typeof d.ref !== 'string' || !Array.isArray(d.inputs)) throw new Error('AI trả sai định dạng, thử lại');
     const ins = d.inputs.slice(0, 8).map(String).filter(s => s.length < 3000);
     // Chạy lời giải mẫu để lấy đáp án chuẩn cho từng test
