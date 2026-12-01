@@ -1,4 +1,4 @@
-const { run, norm } = require('./_judge0');
+let run, norm;
 const MODEL = process.env.OPENROUTER_MODEL || 'openrouter/free';
 const LV = { 1: 'cơ bản', 2: 'trung bình', 3: 'nâng cao' }, RT = { 1: 900, 2: 1300, 3: 1800 };
 
@@ -46,8 +46,10 @@ async function ask(prompt, deadline) {
   throw last || new Error('Hết thời gian chờ model, hãy thử lại');
 }
 
-module.exports = async (req, res) => {
+async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Chỉ nhận POST' });
+  try { ({ run, norm } = require('./_judge0')); }
+  catch (e) { return res.status(500).json({ error: 'Không nạp được _judge0.js (file phải nằm cùng thư mục api/): ' + e.message }); }
   if (!process.env.OPENROUTER_API_KEY) return res.status(500).json({ error: 'Thiếu OPENROUTER_API_KEY trên server' });
   const b = req.body || {}, lv = [1, 2, 3].includes(+b.lv) ? +b.lv : 1, ty = b.ty === 'mcq' ? 'mcq' : 'code';
   const topic = String(b.topic || '').slice(0, 100) || 'tự chọn một chủ đề C++ phù hợp';
@@ -68,4 +70,9 @@ module.exports = async (req, res) => {
     if (tests.length < 3) throw new Error('Lời giải mẫu của AI chưa chạy đúng, hãy thử tạo lại');
     res.status(200).json({ t: d.title, lv, r: RT[lv], ty, tg: [...(d.tags || []).slice(0, 3), 'AI'], q: d.q, fmt: d.fmt, ref: d.ref, tests, custom: true });
   } catch (e) { res.status(502).json({ error: e.message }); }
+};
+
+module.exports = async (req, res) => {
+  try { await handler(req, res); }
+  catch (e) { if (!res.headersSent) res.status(500).json({ error: 'Lỗi server: ' + (e && e.message || e) }); }
 };
