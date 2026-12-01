@@ -1,22 +1,31 @@
 const { run, norm } = require('./_judge0');
-const MODEL = process.env.ANTHROPIC_MODEL || 'claude-sonnet-5-5';
+const MODEL = process.env.OPENROUTER_MODEL || 'openrouter/free';
 const LV = { 1: 'cơ bản', 2: 'trung bình', 3: 'nâng cao' }, RT = { 1: 900, 2: 1300, 3: 1800 };
 
 async function ask(prompt) {
-  const r = await fetch('https://api.anthropic.com/v1/messages', {
+  const r = await fetch('https://openrouter.ai/api/v1/chat/completions', {
     method: 'POST',
-    headers: { 'content-type': 'application/json', 'x-api-key': process.env.ANTHROPIC_API_KEY || '', 'anthropic-version': '2023-06-01' },
-    body: JSON.stringify({ model: MODEL, max_tokens: 3000, messages: [{ role: 'user', content: prompt }] })
+    headers: {
+      'content-type': 'application/json',
+      'authorization': 'Bearer ' + (process.env.OPENROUTER_API_KEY || ''),
+      'HTTP-Referer': process.env.OPENROUTER_SITE_URL || 'https://cppnote.vercel.app',
+      'X-Title': 'CppNote'
+    },
+    body: JSON.stringify({ model: MODEL, max_tokens: 4000, messages: [{ role: 'user', content: prompt }] })
   });
   const d = await r.json();
-  if (!r.ok) throw new Error((d.error && d.error.message) || 'Anthropic ' + r.status);
-  const t = d.content.map(c => c.text || '').join('').replace(/```json|```/g, '').trim();
-  return JSON.parse(t);
+  if (!r.ok) throw new Error((d.error && d.error.message) || 'OpenRouter ' + r.status);
+  const c = d.choices && d.choices[0] && d.choices[0].message && d.choices[0].message.content;
+  if (!c) throw new Error('OpenRouter không trả về nội dung, thử lại');
+  let t = c.replace(/```json|```/g, '').trim();
+  const a = t.indexOf('{'), z = t.lastIndexOf('}');
+  if (a >= 0 && z > a) t = t.slice(a, z + 1); // model miễn phí hay thêm lời dẫn quanh JSON
+  try { return JSON.parse(t); } catch { throw new Error('AI trả sai định dạng JSON, thử lại'); }
 }
 
 module.exports = async (req, res) => {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Chỉ nhận POST' });
-  if (!process.env.ANTHROPIC_API_KEY) return res.status(500).json({ error: 'Thiếu ANTHROPIC_API_KEY trên server' });
+  if (!process.env.OPENROUTER_API_KEY) return res.status(500).json({ error: 'Thiếu OPENROUTER_API_KEY trên server' });
   const b = req.body || {}, lv = [1, 2, 3].includes(+b.lv) ? +b.lv : 1, ty = b.ty === 'mcq' ? 'mcq' : 'code';
   const topic = String(b.topic || '').slice(0, 100) || 'tự chọn một chủ đề C++ phù hợp';
   try {
