@@ -8,6 +8,7 @@ async function run(code, stdin) {
   const r = await fetch(`${BASE}/submissions?base64_encoded=false&wait=true`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...extra },
+    signal: AbortSignal.timeout(15000),
     body: JSON.stringify({ source_code: code, language_id: LANG, stdin, cpu_time_limit: 2, memory_limit: 262144 })
   });
   if (!r.ok) throw new Error(`Judge0 ${r.status}: ${(await r.text()).slice(0, 200)}`);
