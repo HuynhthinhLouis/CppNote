@@ -2,7 +2,7 @@ const { run, norm } = require('./_judge0');
 const MODEL = process.env.OPENROUTER_MODEL || 'openrouter/free';
 const LV = { 1: 'cơ bản', 2: 'trung bình', 3: 'nâng cao' }, RT = { 1: 900, 2: 1300, 3: 1800 };
 
-async function callOnce(prompt) {
+async function callOnce(prompt, ms) {
   const r = await fetch('https://openrouter.ai/api/v1/chat/completions', {
     method: 'POST',
     headers: {
@@ -11,7 +11,8 @@ async function callOnce(prompt) {
       'HTTP-Referer': process.env.OPENROUTER_SITE_URL || 'https://cppnote.vercel.app',
       'X-Title': 'CppNote'
     },
-    body: JSON.stringify({ model: MODEL, max_tokens: 6000, messages: [{ role: 'user', content: prompt }] })
+    signal: AbortSignal.timeout(ms),
+    body: JSON.stringify({ model: MODEL, max_tokens: 4000, reasoning: { effort: 'low' }, messages: [{ role: 'user', content: prompt }] })
   });
   let d;
   try { d = await r.json(); } catch { throw new Error('OpenRouter trả HTTP ' + r.status + ' không phải JSON'); }
@@ -34,11 +35,15 @@ async function callOnce(prompt) {
 async function ask(prompt, deadline) {
   let last;
   for (let k = 0; k < 3; k++) {
-    if (k > 0 && Date.now() > deadline) break;
-    try { return await callOnce(prompt); }
-    catch (e) { last = e; if (e.fatal) throw e; }
+    const left = deadline - Date.now();
+    if (left < 6000) break;
+    try { return await callOnce(prompt, Math.min(left, 25000)); }
+    catch (e) {
+      if (e.name === 'TimeoutError' || e.name === 'AbortError') e = new Error('Model free phản hồi quá chậm');
+      last = e; if (e.fatal) throw e;
+    }
   }
-  throw last;
+  throw last || new Error('Hết thời gian chờ model, hãy thử lại');
 }
 
 module.exports = async (req, res) => {
@@ -46,7 +51,7 @@ module.exports = async (req, res) => {
   if (!process.env.OPENROUTER_API_KEY) return res.status(500).json({ error: 'Thiếu OPENROUTER_API_KEY trên server' });
   const b = req.body || {}, lv = [1, 2, 3].includes(+b.lv) ? +b.lv : 1, ty = b.ty === 'mcq' ? 'mcq' : 'code';
   const topic = String(b.topic || '').slice(0, 100) || 'tự chọn một chủ đề C++ phù hợp';
-  const deadline = Date.now() + 30000; // chừa thời gian cho Judge0 trong giới hạn 60s
+  const deadline = Date.now() + 38000; // phần còn lại của 60s dành cho Judge0
   try {
     if (ty === 'mcq') {
       const d = await ask(`Tạo 1 câu trắc nghiệm C++ mức ${LV[lv]}, chủ đề "${topic}", tiếng Việt. Chỉ trả JSON thuần: {"title":"tên ngắn","tags":["..."],"q":"câu hỏi","o":["4 đáp án"],"a":<vị trí đúng 0-3>,"ex":"giải thích ngắn"}. Chỉ đúng một đáp án.`, deadline);
