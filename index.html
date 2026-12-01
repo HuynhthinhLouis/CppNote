@@ -82,6 +82,17 @@ textarea{font-family:'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace}
 .tabs .btn{border-radius:999px;min-width:44px}.tabs .btn.on{background:linear-gradient(120deg,var(--ac),var(--ac2));border:0}
 .me{background:color-mix(in srgb,var(--ac) 14%,transparent)}
 @media (max-width:760px){aside{position:sticky;top:0;z-index:5;padding:8px;border-right:0;border-bottom:1px solid var(--bd)}.hero:after{font-size:100px}}
+.av{display:inline-flex;align-items:center;justify-content:center;border-radius:50%;color:#fff;font-weight:700;flex:none;line-height:1}
+.wh{display:inline-flex;align-items:center;gap:10px}.wh small{margin:0;display:block}
+.un{cursor:pointer;font-weight:600}.un:hover{text-decoration:underline}
+.st{display:inline-block;padding:1px 10px;border-radius:999px;font-size:12px;font-weight:600}
+.st0{background:var(--cd);color:var(--mu)}.st1{background:rgba(245,158,11,.16);color:#d97706}.st2{background:rgba(16,185,129,.14);color:var(--ok)}
+.pgn{display:flex;gap:12px;align-items:center;justify-content:center;margin:14px 0}.btn:disabled{opacity:.4;cursor:default;transform:none;box-shadow:none}
+.pod{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;align-items:end;margin:18px 0}.pod .card{text-align:center;padding:16px 8px}.pod .card.p1{padding:30px 8px;border-color:var(--ac)}
+.pod .big{font-size:26px}.pod b.sc{display:block;font-size:20px;margin-top:4px}.pod .un{font-size:14px;word-break:break-all}
+.lv .un{cursor:default}.lv .un:hover{text-decoration:none}
+.pick{font-size:22px;padding:4px 10px}.pick.on{border-color:var(--ac);box-shadow:0 0 0 2px var(--ac)}
+@media (max-width:760px){.tbl th,.tbl td{padding:8px 6px}.pod .card{padding:12px 4px}}
 </style></head><body>
 <div class="app"><aside id="nav"></aside><main id="main"></main></div>
 <script>
@@ -118,6 +129,7 @@ P.forEach((p,i)=>p.id=i);
 let S={done:{},notes:{},rating:1000,hist:[],theme:'',custom:[]},F={lv:0,ty:'',q:''},C=null,tick=null,cur='home';
 try{Object.assign(S,JSON.parse(localStorage.getItem('cppnote')||'{}'))}catch(e){}
 (S.custom||(S.custom=[])).forEach(c=>{c.id=P.length;P.push(c)});
+S.contests=S.contests||{};S.run=S.run||null;S.user=S.user||{name:'guest'+(1000+Math.floor(Math.random()*9000)),av:'🦊',cc:'VN'};
 const save=()=>{try{localStorage.setItem('cppnote',JSON.stringify(S))}catch(e){}};
 const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
 const fmt=s=>{s=Math.floor(s);return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')};
@@ -125,12 +137,13 @@ const hl=s=>esc(s).replace(/("[^"]*")|\b(int|long|void|for|while|if|else|return|
 const badge=p=>`<span class="tag l${p.lv}">${LV[p.lv]}</span>`;
 function theme(t){S.theme=t;if(t)document.documentElement.setAttribute('data-theme',t);else document.documentElement.removeAttribute('data-theme');save()}
 theme(S.theme);
-function nav(){const it=[['home','🏠 Lộ trình'],['list','📋 Problemset'],['contest','🏆 Contest ảo'],['gen','✨ AI tạo bài']];
-$('#nav').innerHTML='<div class="logo">🧠 CppNote</div>'+it.map(([k,l])=>`<button class="${cur===k?'on':''}" data-go="${k}">${l}</button>`).join('')+'<div class="sp"></div><button data-go="theme">🌓 Đổi giao diện</button><small>Đã giải '+Object.keys(S.done).length+'/'+P.length+' · Rating '+S.rating+'</small>';
+function nav(){const it=[['home','🏠 Lộ trình'],['list','📋 Problemset'],['contest','🏆 Contest'],['lb','🥇 Xếp hạng'],['gen','✨ AI tạo bài'],['profile','👤 Hồ sơ']],on=k=>cur===k||(k==='contest'&&['lobby','board','run'].includes(cur))||(k==='lb'&&cur==='user');
+$('#nav').innerHTML='<div class="logo">🧠 CppNote</div>'+it.map(([k,l])=>`<button class="${on(k)?'on':''}" data-go="${k}">${l}</button>`).join('')+'<div class="sp"></div><button data-go="theme">🌓 Đổi giao diện</button><small>'+esc(S.user.name)+' · '+S.rating+'<br>Đã giải '+Object.keys(S.done).length+'/'+P.length+'</small>';
 $('#nav').querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{const k=b.dataset.go;if(k==='theme')return theme(document.documentElement.dataset.theme==='dark'||(!S.theme&&matchMedia('(prefers-color-scheme:dark)').matches)?'light':'dark');go(k)})}
-function go(k){clearInterval(tick);cur=k;nav();({home,list,contest,gen}[k])();window.scrollTo(0,0)}
+let LA=null,UB={k:'lb'};
+function go(k,a){clearInterval(tick);if(k==='user')UB={k:cur,a:LA};cur=k;LA=a;nav();({home,list,contest,gen,lb,profile,lobby,board,user:userP})[k](a);window.scrollTo(0,0)}
 function home(){const T=[['Cú pháp, biến, kiểu dữ liệu','Nhập xuất cin/cout','if/else, vòng lặp','Mảng cơ bản'],['Hàm, tham chiếu','Con trỏ, string','STL: vector, set, map','sort, độ phức tạp'],['Quy hoạch động','Đồ thị: BFS, Dijkstra','Tìm kiếm nhị phân, bit','Cấu trúc dữ liệu nâng cao']];
-$('#main').innerHTML=`<div class="hero"><span class="pill">C++ · Kiểu Codeforces · Contest ảo</span><h1>Học C++ như đang luyện contest</h1><p>Từ in dòng đầu tiên đến BFS, Dijkstra. Làm bài, ghi chú và đua hạng cùng người chơi ảo.</p><button class="btn white" data-lv="0">Bắt đầu luyện tập →</button></div>
+$('#main').innerHTML=`<div class="hero"><span class="pill">C++ · Kiểu Codeforces · Contest ảo</span><h1>Học C++ như đang luyện contest</h1><p>Từ in dòng đầu tiên đến BFS, Dijkstra. Làm bài, ghi chú, thi contest và leo bảng xếp hạng mùa giải.</p><button class="btn white" data-lv="0">Bắt đầu luyện tập →</button></div>
 <div class="callout"><span>💡</span><div>Mỗi bài có ghi chú riêng của bạn (tự lưu trong trình duyệt). Trình duyệt không chạy được trình biên dịch C++, nên bài viết code được chấm sơ bộ theo cấu trúc và có đáp án tham khảo để bạn tự đối chiếu.</div></div>
 <div class="stats"><div class="stat"><b>${Object.keys(S.done).length}/${P.length}</b>bài đã giải</div><div class="stat"><b>${S.rating}</b>rating</div><div class="stat"><b>${S.hist.length}</b>contest đã thi</div></div>
 <h2>Lộ trình</h2><div class="cards">${T.map((t,i)=>`<div class="card"><h3><span class="tag l${i+1}">${LV[i+1]}</span></h3><div class="pg"><i style="width:${Math.round(100*P.filter(p=>p.lv==i+1&&S.done[p.id]).length/P.filter(p=>p.lv==i+1).length)}%"></i></div><ul>${t.map(x=>`<li>${x}</li>`).join('')}</ul><button class="btn pri" data-lv="${i+1}">Luyện tập (${P.filter(p=>p.lv==i+1).length} bài)</button></div>`).join('')}</div>`;
@@ -144,8 +157,8 @@ function openP(i){const p=P[i];$('#main').innerHTML=`<button class="btn" id="bk"
 $('#bk').onclick=()=>go('list');const nt=$('#nt');nt.value=S.notes[i]||'';nt.oninput=()=>{S.notes[i]=nt.value;save()};
 pv(p,$('#pv'),ok=>{if(ok){S.done[i]=1;save();nav()}})}
 function norm(s){return String(s).trim().toLowerCase().replace(/\s+/g,' ')}
-function pv(p,el,cb){let sel=null,att=0;
-el.innerHTML=`<h1>${String.fromCharCode(65+p.id%26)}. ${p.t}</h1><div class="props"><span>Cấp độ</span><span>${badge(p)}</span><span>Rating</span><span>${p.r}</span><span>Dạng</span><span>${TY[p.ty]}</span><span>Tag</span><span>${p.tg.map(g=>`<span class="tag">${g}</span>`).join('')}</span></div><p>${esc(p.q)}</p>${p.fmt?'<div class="mu">'+esc(p.fmt)+'</div>':''}${p.tests?'<b>Ví dụ — Input</b><pre>'+esc(p.tests[0].i)+'</pre><b>Output</b><pre>'+esc(p.tests[0].o)+'</pre>':''}
+function pv(p,el,cb,a0){let sel=null,att=a0||0;
+el.innerHTML=`<h1>${p._l||String.fromCharCode(65+p.id%26)}. ${p.t}</h1><div class="props"><span>Cấp độ</span><span>${badge(p)}</span><span>Rating</span><span>${p.r}</span><span>Dạng</span><span>${TY[p.ty]}</span><span>Tag</span><span>${p.tg.map(g=>`<span class="tag">${g}</span>`).join('')}</span></div><p>${esc(p.q)}</p>${p.fmt?'<div class="mu">'+esc(p.fmt)+'</div>':''}${p.tests?'<b>Ví dụ — Input</b><pre>'+esc(p.tests[0].i)+'</pre><b>Output</b><pre>'+esc(p.tests[0].o)+'</pre>':''}
 ${p.ty==='bug'?`<pre class="bug">${p.c.split('\n').map((l,k)=>`<span class="ln" data-n="${k+1}">${String(k+1).padStart(2)}  ${hl(l)}</span>`).join('')}</pre>`:p.c?`<pre>${hl(p.c)}</pre>`:''}
 ${p.ty==='mcq'?p.o.map((o,k)=>`<button class="opt" data-k="${k}">${esc(o)}</button>`).join(''):''}
 ${p.ty==='out'||p.ty==='fill'?'<input id="an" placeholder="Đáp án của bạn" style="width:100%;max-width:360px">':''}
@@ -159,25 +172,146 @@ else if(p.ty==='code'){if(!a.trim())return;if(p.tests){const bt=$('#sm');bt.disa
 else{if(!a.trim())return;ok=p.a.split('|').some(x=>norm(x)===norm(a))}
 att++;$('#vd').innerHTML=ok?`<div class="v ok"><b>✓ Accepted</b>${p.ex?'<br>'+esc(p.ex):''}${p.ref?'<pre>'+esc(p.ref)+'</pre>':''}</div>`:`<div class="v no"><b>✗ Wrong answer</b> (lần thử ${att})${p.ty==='code'?'<br>Code chưa đủ các thành phần cần thiết (vòng lặp, xử lý đúng điều kiện...).':''}</div>`;
 cb(ok,att)}}
-const NAMES=['tourist_vn','neo_cpp','binhminh','Lan_Anh','segtree_fan','nguyenvanA','kiwi_coder','dp_master','mèo_code','ptit_ac','ZeroTLE','hello_world','bit_ninja','quang_oi','lazy_dev'];
-const PRE={'Div. 4 · 15 phút':[15,[1,1,1,1,2]],'Div. 3 · 25 phút':[25,[1,1,2,2,3]],'Div. 1 · 35 phút':[35,[2,2,3,3,3]]};
-function contest(){$('#main').innerHTML=`<h1>🏆 Contest ảo</h1><p class="mu">Thi cùng ${NAMES.length} người chơi ảo. Bảng xếp hạng cập nhật theo thời gian thực, tính điểm kiểu ICPC (số bài giải, rồi thời gian phạt: +10 phút mỗi lần nộp sai).</p><div class="cards">${Object.keys(PRE).map(k=>`<div class="card"><h3>${k}</h3><p class="mu">5 bài, độ khó tăng dần</p><button class="btn pri" data-c="${k}">Bắt đầu</button></div>`).join('')}</div>
-<h2>Lịch sử</h2>${S.hist.length?`<table class="tbl"><thead><tr><th>Ngày</th><th>Hạng</th><th>Giải</th><th>Rating</th></tr></thead><tbody>${S.hist.slice().reverse().map(h=>`<tr><td>${h.d}</td><td>${h.rank}/${h.n}</td><td>${h.s}/5</td><td class="${h.dl>=0?'ok':'no'}">${h.dl>=0?'+':''}${h.dl}</td></tr>`).join('')}</tbody></table>`:'<p class="mu">Chưa có contest nào. Rating hiện tại: '+S.rating+'</p>'}`;
-document.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>start(b.dataset.c))}
-function start(k){const [m,mix]=PRE[k],used=new Set(),pr=mix.map(l=>{const pool=P.filter(p=>p.lv==l&&!used.has(p.id));const p=pool[Math.floor(Math.random()*pool.length)];used.add(p.id);return p});
-const dur=m*60,pl=NAMES.map(n=>{const sk=800+Math.random()*1300;return{name:n,sk,res:pr.map(p=>{const solve=Math.random()<1/(1+Math.exp((p.r-sk)/170));return{t:solve?Math.max(30,dur*(0.05+0.85*Math.random()*Math.min(1,1.25-sk/2300))):null,w:Math.floor(Math.random()*Math.random()*3)}})}});
-C={t0:Date.now(),dur,pr,pl,k,tab:0,over:false,me:pr.map(()=>({t:null,w:0}))};cur='run';nav();run();tick=setInterval(upd,1000)}
-function rows(s){const all=C.pl.map(p=>({n:p.name,res:p.res})).concat([{n:'Bạn',res:C.me,me:1}]);
-return all.map(p=>{let n=0,pen=0;const cells=p.res.map(r=>{if(r.t!=null&&r.t<=s){n++;pen+=r.t/60+10*r.w;return`<td class="ok">+${r.w||''}<small>${fmt(r.t)}</small></td>`}return`<td class="mu">${r.w&&p.me?'-'+r.w:'·'}</td>`});return{n:p.n,sc:n,pen,cells,me:p.me}}).sort((a,b)=>b.sc-a.sc||a.pen-b.pen)}
-function st(s){const r=rows(s);return`<div class="wrap"><table class="tbl"><thead><tr><th>#</th><th>Người chơi</th><th>Giải</th><th>Phạt</th>${C.pr.map((_,i)=>`<th>${String.fromCharCode(65+i)}</th>`).join('')}</tr></thead><tbody>${r.map((x,i)=>`<tr class="${x.me?'me':''}"><td>${i+1}</td><td>${esc(x.n)}</td><td>${x.sc}</td><td>${Math.round(x.pen)}</td>${x.cells.join('')}</tr>`).join('')}</tbody></table></div>`}
-function run(){$('#main').innerHTML=`<div class="bar" style="align-items:center;justify-content:space-between"><h1 style="margin:0">${C.k}</h1><div class="timer" id="tm"></div></div><div class="tabs" id="tabs"></div><div id="cp"></div><h2>Bảng xếp hạng</h2><div id="sd"></div><div style="margin-top:16px"><button class="btn" id="fin">Kết thúc sớm</button></div>`;$('#fin').onclick=()=>{if(confirm('Kết thúc contest?'))finish()};tab(C.tab);upd()}
-function tab(i){C.tab=i;$('#tabs').innerHTML=C.pr.map((_,k)=>`<button class="btn ${k===i?'on':''}" data-t="${k}">${String.fromCharCode(65+k)}${C.me[k].t!=null?' ✓':''}</button>`).join('');
-$('#tabs').querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>tab(+b.dataset.t));
-const p=C.pr[i];pv(p,$('#cp'),(ok,att)=>{const m=C.me[i];if(m.t!=null)return;if(ok){m.t=Math.min((Date.now()-C.t0)/1000,C.dur);m.w=att-1;tab(C.tab);upd()}else m.w=att})}
-function upd(){if(!C)return;const s=Math.min((Date.now()-C.t0)/1000,C.dur);$('#tm')&&($('#tm').textContent=fmt(C.dur-s));$('#sd')&&($('#sd').innerHTML=st(s));if(s>=C.dur&&!C.over)finish()}
-function finish(){clearInterval(tick);C.over=true;const r=rows(C.dur),rank=r.findIndex(x=>x.me)+1,n=r.length,sc=r.find(x=>x.me).sc,dl=Math.round((n/2-rank)*12+sc*4);
-S.rating=Math.max(0,S.rating+dl);S.hist.push({d:new Date().toLocaleDateString('vi-VN'),rank,n,s:sc,dl});C.pr.forEach((p,i)=>{if(C.me[i].t!=null)S.done[p.id]=1});save();nav();
-$('#main').innerHTML=`<h1>🏁 Kết thúc contest</h1><div class="stats"><div class="stat"><b>${rank}/${n}</b>thứ hạng</div><div class="stat"><b>${sc}/5</b>bài giải</div><div class="stat"><b class="${dl>=0?'ok':'no'}">${dl>=0?'+':''}${dl}</b>rating → ${S.rating}</div></div><h2>Bảng xếp hạng cuối</h2>${st(C.dur)}<div style="margin-top:16px"><button class="btn pri" id="bk2">Về trang contest</button></div>`;$('#bk2').onclick=()=>{C=null;go('contest')}}
+/* ===== Người dùng · Contest · Bảng xếp hạng ===== */
+const hs=s=>{let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0};
+const rng=sd=>{let a=sd>>>0;return()=>{a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296}};
+const gs=r=>{let u=0;for(let i=0;i<6;i++)u+=r();return(u-3)/.7071};
+const pick=(r,a)=>a[Math.floor(r()*a.length)];
+const flag=cc=>cc.toUpperCase().replace(/./g,c=>String.fromCodePoint(127397+c.charCodeAt(0)));
+const CCN={VN:'Việt Nam',KR:'Hàn Quốc',JP:'Nhật Bản',US:'Hoa Kỳ',IN:'Ấn Độ',RU:'Nga',PL:'Ba Lan',DE:'Đức',ID:'Indonesia',TH:'Thái Lan'};
+const AVS=['🦊','🐼','🐱','🦉','🐧','🦄','🐲','🤖','🐸','🦁'];
+const TR=[[2100,'Grandmaster','#ff5252'],[1900,'Master','#ff9f1a'],[1600,'Candidate Master','#c05df0'],[1400,'Expert','#5b8cff'],[1200,'Specialist','#1fbfae'],[1000,'Pupil','#2fb457'],[0,'Newbie','#9a9aa5']];
+const tier=r=>TR.find(x=>r>=x[0]);
+const FN=['Nguyen','Tran','Le','Pham','Hoang','Huynh','Phan','Vu','Vo','Dang','Bui','Do','Ho','Ngo','Duong','Ly'];
+const GN=['minh','anh','huy','hung','khoa','long','nam','phuc','quan','tuan','dat','bao','thinh','lan','linh','ha','trang','thao','my','ngoc','vy','mai','huong','phuong','duc','kien','son','trung','hieu','tam','nhi','chi'];
+const W1=['neo','kiwi','zero','bit','lazy','dp','seg','tle','ac','cpp','byte','null','stack','heap','pixel','ramen','boba','cafe','mint','nova','rust','lofi','sudo','ptr'];
+const W2=['coder','ninja','master','fan','dev','cat','owl','fox','panda','wizard','hacker','runner','dreamer','guy'];
+const ORG=['PTIT','HUST','UIT','HCMUS','FPT University','UET-VNU','PTNK','THPT Chuyên Lê Hồng Phong','Chuyên KHTN','HCMUT','UEH','Chuyên Hà Nội - Amsterdam','HUTECH','Tự học'];
+const FOR={KR:['jun','minseo','hajun','seoyeon','doyun'],JP:['haru','sora','ren','yuki','kaito'],US:['alex','sam','jordan','taylor','chris'],IN:['arjun','riya','vikram','neha','rohan'],RU:['ivan','dima','masha','sergey','anya'],PL:['kuba','ola','marek','kasia','piotr'],DE:['jonas','lena','felix','mia','paul'],ID:['budi','putri','agus','dewi','rizky'],TH:['somchai','nok','preecha','mali','arm']};
+const NB=420,FC=Object.keys(FOR);
+// Người dùng mô phỏng: sinh tất định từ seed nên mỗi lần mở web đều giống nhau
+const BOTS=(()=>{const used=new Set(),A=[];for(let i=0;i<NB;i++){const r=rng(hs('bot'+i)),vn=r()<.84,cc=vn?'VN':pick(r,FC);
+let k=Math.floor(r()*6);const g=vn?pick(r,GN):pick(r,FOR[cc]),f=pick(r,FN),yr=String(1995+Math.floor(r()*12));if(!vn&&k>1)k=r()<.5?1:4;
+let h=[()=>(f+g).toLowerCase(),()=>g+'_'+yr.slice(2),()=>g[0].toUpperCase()+g.slice(1)+'_'+f,()=>pick(r,W1)+'_'+pick(r,W2),()=>g+yr,()=>pick(r,W1)+g][k]();
+while(used.has(h.toLowerCase()))h+=Math.floor(10+r()*90);used.add(h.toLowerCase());
+let rt=i<8?1900+r()*750:1180+gs(r)*330;rt=Math.round(Math.max(650,Math.min(2650,rt)));const act=r(),cnt=Math.round(3+act*70*(rt/1500));
+A.push({id:'b'+i,h,cc,rt,act,cnt,sv:Math.round(cnt*(2+rt/700)+r()*20),org:vn?pick(r,ORG):'',col:Math.floor(r()*360),jn:new Date(2022,0,1+Math.floor(r()*1700))})}return A})();
+const online=b=>rng(hs(b.id+Math.floor(Date.now()/120000)))()<.06+b.act*.14;
+const ago=m=>m<60?m+' phút trước':m<1440?Math.floor(m/60)+' giờ trước':Math.floor(m/1440)+' ngày trước';
+const seen=b=>online(b)?'<span class="ok">● đang online</span>':ago(10+Math.floor(rng(hs(b.id+'ls'))()**2*6000));
+const ME=()=>({id:'me',h:S.user.name,cc:S.user.cc,rt:S.rating,me:1});
+const uname=u=>`<a class="un" data-u="${u.id}" style="color:${tier(u.rt)[2]}">${esc(u.h)}</a>`;
+const av=(u,z=28)=>`<span class="av" style="width:${z}px;height:${z}px;font-size:${Math.round(z*.45)}px;background:${u.me?'var(--cd)':`linear-gradient(135deg,hsl(${u.col} 65% 52%),hsl(${(u.col+55)%360} 65% 42%))`}">${u.me?S.user.av:esc(u.h.slice(0,2).toUpperCase())}</span>`;
+const who=u=>`<span class="wh">${av(u)}<span>${uname(u)}<small>${flag(u.cc)} ${tier(u.rt)[1]} · ${u.rt}</small></span></span>`;
+const L=i=>String.fromCharCode(65+i),pts=p=>Math.round(p.r/10),medal=k=>k===1?'🥇':k===2?'🥈':k===3?'🥉':k,PS=25,B={pg:0,q:''};
+// Bộ đề cố định: contest nào cũng có đề, thời lượng và giới hạn rating riêng
+const CT=[
+{id:'r1',name:'CppNote Round #1',dv:'Div. 4',dur:20,cap:1450,ids:[0,1,2,3,5],ab:'Khởi động: cú pháp, nhập xuất, vòng lặp.'},
+{id:'r2',name:'CppNote Round #2',dv:'Div. 4',dur:20,cap:1450,ids:[4,6,7,1,5],ab:'Đọc hiểu code, bắt lỗi cơ bản.'},
+{id:'r3',name:'CppNote Round #3',dv:'Div. 3',dur:30,cap:1750,ids:[8,9,10,12,11],ab:'Hàm, STL và độ phức tạp.'},
+{id:'r4',name:'CppNote Round #4',dv:'Div. 3',dur:35,cap:1750,ids:[13,14,23,15,10],ab:'STL, tràn số, sắp xếp.'},
+{id:'r5',name:'CppNote Round #5',dv:'Div. 2',dur:40,cap:2050,ids:[16,17,19,22,15],ab:'Thuật toán, bit và con trỏ.'},
+{id:'h1',name:'Hackathon: Graph & Data Structures',dv:'Div. 1',dur:50,cap:9999,ids:[18,20,21,24,25],ab:'Đồ thị, cấu trúc dữ liệu, bài khó.'}];
+const STN=['Chưa làm','Đang làm','Đã hoàn thành'];
+const cst=c=>S.run&&S.run.id===c.id?1:S.contests[c.id]&&S.contests[c.id].state==='done'?2:0;
+const pc=(c,i,r)=>{const q=pts(P[c.ids[i]]);return Math.max(Math.round(q*.3),Math.round(q*(1-.4*r.t/(c.dur*60))-5*r.w))};
+const BC={};
+function bres(c,b){const k=c.id+b.id;if(BC[k])return BC[k];const r=rng(hs(k)),dur=c.dur*60,on=b.rt<=c.cap&&r()<.5+b.act*.4,perf=b.rt+gs(r)*110;
+const res=c.ids.map(i=>{const p=P[i],so=r()<1/(1+Math.exp((p.r-perf)/170)),t=so?Math.min(dur,Math.max(30,dur*(.05+.85*r()*Math.min(1,1.25-perf/2300)))):null;return{t,w:Math.floor(r()*r()*3),u:so?0:(r()<.3?1+Math.floor(r()*3):0)}});return BC[k]={on,res}}
+function sumC(c,res,s){let n=0,sc=0,last=0;res.forEach((r,i)=>{if(r.t!=null&&r.t<=s){n++;sc+=pc(c,i,r);last=Math.max(last,r.t)}});return{n,sc,last}}
+function rowsC(c,me,s){const o=[];BOTS.forEach(b=>{const x=bres(c,b);if(x.on)o.push({u:b,res:x.res,...sumC(c,x.res,s)})});if(me)o.push({u:ME(),res:me,me:1,...sumC(c,me,s)});
+o.sort((a,b)=>b.sc-a.sc||a.last-b.last||(a.u.h<b.u.h?-1:1));o.forEach((x,i)=>x.rk=i+1);return o}
+const partN=c=>BOTS.filter(b=>bres(c,b).on).length+(cst(c)===2?1:0);
+function cells(c,x,s){const dur=c.dur*60;return x.res.map((r,i)=>{if(r.t!=null&&r.t<=s)return`<td class="ok">${pc(c,i,r)}<small>${fmt(r.t)}${r.w?' · -'+r.w:''}</small></td>`;const w=x.me?r.w:(r.u&&s>dur*.4?r.u:0);return`<td class="mu">${w?'<span class="no">-'+w+'</span>':'·'}</td>`}).join('')}
+function ratingDelta(rank,R,rs){const E=x=>1+rs.reduce((a,v)=>a+1/(1+Math.pow(10,(x-v)/400)),0),m=Math.sqrt(rank*E(R));let lo=0,hi=3500;for(let i=0;i<30;i++){const mid=(lo+hi)/2;E(mid)>m?lo=mid:hi=mid}return Math.max(-150,Math.min(250,Math.round(((lo+hi)/2-R)/2)))}
+const pagerH=(n,pg,pages)=>`<div class="pgn"><button class="btn" data-p="-1" ${pg<=0?'disabled':''}>←</button><span class="mu">Trang ${pg+1}/${pages} · ${n} người dùng</span><button class="btn" data-p="1" ${pg>=pages-1?'disabled':''}>→</button></div>`;
+const bindP=(el,again)=>el.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{B.pg+=+b.dataset.p;again()});
+const bindU=el=>el.querySelectorAll('[data-u]').forEach(a=>a.onclick=()=>go('user',a.dataset.u));
+function drawB(c,me,s,again,live){const rows=rowsC(c,me,s),f=B.q?rows.filter(x=>x.u.h.toLowerCase().includes(B.q)):rows,pages=Math.max(1,Math.ceil(f.length/PS));B.pg=Math.max(0,Math.min(B.pg,pages-1));
+const sl=f.slice(B.pg*PS,B.pg*PS+PS),mine=rows.find(x=>x.me),pin=mine&&!B.q&&!sl.includes(mine)?[mine]:[];$('#sd').className=live?'lv':'';
+$('#sd').innerHTML=`<div class="wrap"><table class="tbl"><thead><tr><th>#</th><th>Người dùng</th><th>Giải</th><th>Điểm</th>${c.ids.map((_,i)=>`<th>${L(i)}</th>`).join('')}</tr></thead><tbody>${pin.concat(sl).map(x=>`<tr class="${x.me?'me':''}"><td>${medal(x.rk)}</td><td>${who(x.u)}</td><td>${x.n}/${c.ids.length}</td><td><b>${x.sc}</b></td>${cells(c,x,s)}</tr>`).join('')||`<tr><td colspan="${4+c.ids.length}" class="mu">Không tìm thấy.</td></tr>`}</tbody></table></div>`;
+$('#pn').innerHTML=pagerH(f.length,B.pg,pages);bindP($('#pn'),again);if(!live)bindU($('#sd'))}
+
+/* --- Danh sách contest (bộ đề) --- */
+let CF=-1;
+function contest(){const done=CT.filter(c=>cst(c)===2).length,list=CT.filter(c=>CF<0||cst(c)===CF);
+const card=c=>{const st=cst(c),r=S.contests[c.id];return`<div class="card"><h3>${esc(c.name)}</h3><div><span class="tag">${c.dv}</span><span class="tag">${c.dur} phút</span><span class="tag">${c.ids.length} bài</span> <span class="st st${st}">${STN[st]}</span></div><p class="mu">${c.ab}</p><div class="pg"><i style="width:${r?Math.round(100*r.solved/c.ids.length):0}%"></i></div><div class="mu" style="font-size:13px">${r&&r.state==='done'?`Hạng ${r.rank}/${r.n} · ${r.solved}/${c.ids.length} bài · ${r.score} điểm`:partN(c)+' người đã tham gia'}</div><div style="margin-top:12px"><button class="btn pri" data-c="${c.id}">${st===1?'Tiếp tục':st===2?'Xem kết quả':'Vào phòng thi'}</button></div></div>`};
+$('#main').innerHTML=`<h1>🏆 Contest</h1><p class="mu">Mỗi contest là một bộ đề cố định, chấm điểm kiểu hackathon: giải càng sớm điểm càng cao, mỗi lần nộp sai trừ 5 điểm. Bạn đã hoàn thành ${done}/${CT.length} bộ đề.</p>
+<div class="tabs">${[[-1,'Tất cả'],[0,'Chưa làm'],[1,'Đang làm'],[2,'Đã hoàn thành']].map(([k,l])=>`<button class="btn ${CF===k?'on':''}" data-f="${k}">${l} (${k<0?CT.length:CT.filter(c=>cst(c)===k).length})</button>`).join('')}</div>
+<div class="cards">${list.map(card).join('')||'<p class="mu">Không có contest phù hợp.</p>'}</div>
+<h2>Lịch sử thi</h2>${S.hist.length?`<div class="wrap"><table class="tbl"><thead><tr><th>Ngày</th><th>Contest</th><th>Hạng</th><th>Giải</th><th>Rating</th></tr></thead><tbody>${S.hist.slice().reverse().map(h=>`<tr><td>${h.d}</td><td>${esc(h.c||'Contest (cũ)')}</td><td>${h.rank}/${h.n}</td><td>${h.s}/5</td><td class="${h.dl>=0?'ok':'no'}">${h.dl>=0?'+':''}${h.dl}</td></tr>`).join('')}</tbody></table></div>`:'<p class="mu">Chưa có contest nào. Rating hiện tại: '+S.rating+'</p>'}`;
+$('#main').querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{CF=+b.dataset.f;contest()});
+$('#main').querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>go('lobby',b.dataset.c))}
+
+/* --- Phòng thi: bộ đề, trạng thái từng bài, top 10 --- */
+function lobby(id){const c=CT.find(x=>x.id===id);if(!c)return go('contest');const st=cst(c),r=S.contests[id],dn=r&&r.state==='done',run=S.run&&S.run.id===id?S.run:null,pr=c.ids.map(i=>P[i]),top=rowsC(c,dn?r.me:null,c.dur*60);
+const stat=(p,i)=>{const m=dn?r.me[i]:run&&run.me[i];if(m&&m.t!=null)return`<span class="ok">✓ Đã giải · ${fmt(m.t)}</span>`;if(S.done[p.id])return'<span class="ok">◐ Đã làm ở Problemset</span>';return dn?'<span class="no">✗ Chưa giải được</span>':'<span class="mu">· Chưa làm</span>'};
+$('#main').innerHTML=`<button class="btn" id="bk">← Danh sách contest</button><h1>${esc(c.name)}</h1><div><span class="tag">${c.dv}</span><span class="tag">${c.dur} phút</span><span class="tag">${c.ids.length} bài</span><span class="tag">${partN(c)} người tham gia</span> <span class="st st${st}">${STN[st]}</span></div><p class="mu">${c.ab} Giới hạn rating tham gia: ${c.cap>=9999?'không giới hạn':'≤ '+c.cap}.</p>
+${dn?`<div class="stats"><div class="stat"><b>${r.rank}/${r.n}</b>thứ hạng</div><div class="stat"><b>${r.solved}/${c.ids.length}</b>bài giải</div><div class="stat"><b>${r.score}</b>điểm</div><div class="stat"><b class="${r.dl>=0?'ok':'no'}">${r.dl>=0?'+':''}${r.dl}</b>rating</div></div>`:''}
+<h2>Bộ đề</h2><div class="wrap"><table class="tbl"><thead><tr><th>#</th><th>Tên bài</th><th>Cấp độ</th><th>Dạng</th><th>Điểm</th><th>Trạng thái</th></tr></thead><tbody>${pr.map((p,i)=>`<tr><td>${L(i)}</td><td>${esc(p.t)}</td><td>${badge(p)}</td><td>${TY[p.ty]}</td><td>${pts(p)}</td><td>${stat(p,i)}</td></tr>`).join('')}</tbody></table></div>
+<div class="bar" style="margin-top:16px"><button class="btn pri" id="go">${st===1?'Tiếp tục thi':st===2?'Thi lại (không tính rating)':'Bắt đầu thi'}</button><button class="btn" id="fb">Xem bảng xếp hạng đầy đủ</button></div>
+<h2>Top 10</h2><div class="wrap"><table class="tbl"><thead><tr><th>#</th><th>Người dùng</th><th>Giải</th><th>Điểm</th></tr></thead><tbody>${top.slice(0,10).map(x=>`<tr class="${x.me?'me':''}"><td>${medal(x.rk)}</td><td>${who(x.u)}</td><td>${x.n}/${c.ids.length}</td><td><b>${x.sc}</b></td></tr>`).join('')}</tbody></table></div>`;
+$('#bk').onclick=()=>go('contest');$('#fb').onclick=()=>go('board',id);$('#go').onclick=()=>startC(id,st===1);bindU($('#main'))}
+function board(id){const c=CT.find(x=>x.id===id);if(!c)return go('contest');const r=S.contests[id],me=r&&r.state==='done'?r.me:null,again=()=>drawB(c,me,c.dur*60,again);B.pg=0;B.q='';
+$('#main').innerHTML=`<button class="btn" id="bk">← ${esc(c.name)}</button><h1>Bảng xếp hạng · ${esc(c.name)}</h1><div class="bar"><input id="sq" placeholder="Tìm người dùng..." style="flex:1;min-width:160px"></div><div id="sd"></div><div id="pn"></div>`;
+$('#bk').onclick=()=>go('lobby',id);$('#sq').oninput=e=>{B.q=e.target.value.trim().toLowerCase();B.pg=0;again()};again()}
+
+/* --- Làm bài trong contest (đồng hồ tính theo mốc t0 nên tải lại trang vẫn tiếp tục được) --- */
+function startC(id,resume){const c=CT.find(x=>x.id===id);if(S.run&&S.run.id!==id)return alert('Bạn đang trong một contest khác, hãy hoàn thành nó trước.');
+if(!resume||!S.run){S.run={id,t0:Date.now(),me:c.ids.map(()=>({t:null,w:0})),ranked:cst(c)!==2};save()}
+const r=S.run;C={c,pr:c.ids.map(i=>P[i]),t0:r.t0,dur:c.dur*60,me:r.me,tab:0,over:false,ranked:r.ranked};B.pg=0;B.q='';cur='run';nav();run();clearInterval(tick);tick=setInterval(upd,1000)}
+function run(){const c=C.c;$('#main').innerHTML=`<div class="bar" style="align-items:center;justify-content:space-between"><div><h1 style="margin:0">${esc(c.name)}</h1><span class="tag">${c.dv}</span>${C.ranked?'':'<span class="tag">Thi lại · không tính rating</span>'}</div><div class="timer" id="tm"></div></div><div class="tabs" id="tabs"></div><div id="cp"></div><h2>Bảng xếp hạng trực tiếp</h2><div class="bar"><input id="sq" placeholder="Tìm người dùng..." style="flex:1;min-width:160px"><button class="btn" id="mine">Về hạng của tôi</button></div><div id="sd"></div><div id="pn"></div><div style="margin-top:16px"><button class="btn" id="fin">Kết thúc sớm</button></div>`;
+$('#fin').onclick=()=>{if(confirm('Kết thúc contest?'))finish()};$('#sq').oninput=e=>{B.q=e.target.value.trim().toLowerCase();B.pg=0;upd()};
+$('#mine').onclick=()=>{B.q='';$('#sq').value='';const s=Math.min((Date.now()-C.t0)/1000,C.dur);B.pg=Math.floor(Math.max(0,rowsC(C.c,C.me,s).findIndex(x=>x.me))/PS);upd()};tab(C.tab);upd()}
+function tab(i){C.tab=i;$('#tabs').innerHTML=C.pr.map((_,k)=>`<button class="btn ${k===i?'on':''}" data-t="${k}">${L(k)}${C.me[k].t!=null?' ✓':''}</button>`).join('');
+$('#tabs').querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>tab(+b.dataset.t));const p=Object.assign({},C.pr[i],{_l:L(i)}),m=C.me[i];
+pv(p,$('#cp'),(ok,att)=>{if(m.t!=null)return;if(ok){m.t=Math.min((Date.now()-C.t0)/1000,C.dur);m.w=att-1;save();tab(C.tab);upd()}else{m.w=att;save()}},m.w)}
+function upd(){if(!C)return;const s=Math.min((Date.now()-C.t0)/1000,C.dur);$('#tm')&&($('#tm').textContent=fmt(C.dur-s));$('#sd')&&drawB(C.c,C.me,s,upd,true);if(s>=C.dur&&!C.over)finish()}
+function finish(){clearInterval(tick);if(!C||C.over)return;C.over=true;const c=C.c,me=C.me,rows=rowsC(c,me,C.dur),mine=rows.find(x=>x.me),rank=mine.rk,n=rows.length;let dl=0;
+if(C.ranked){dl=ratingDelta(rank,S.rating,rows.filter(x=>!x.me).map(x=>x.u.rt));S.rating=Math.max(0,S.rating+dl);S.peak=Math.max(S.peak||1000,S.rating);
+S.hist.push({d:new Date().toLocaleDateString('vi-VN'),c:c.name,rank,n,s:mine.n,dl});S.contests[c.id]={state:'done',me,rank,n,score:mine.sc,solved:mine.n,dl,at:Date.now()}}
+me.forEach((m,i)=>{if(m.t!=null)S.done[c.ids[i]]=1});S.run=null;save();nav();const rk=C.ranked;C=null;B.pg=0;B.q='';const again=()=>drawB(c,me,c.dur*60,again);
+$('#main').innerHTML=`<h1>🏁 Kết thúc · ${esc(c.name)}</h1><div class="stats"><div class="stat"><b>${rank}/${n}</b>thứ hạng</div><div class="stat"><b>${mine.n}/${c.ids.length}</b>bài giải</div><div class="stat"><b>${mine.sc}</b>điểm</div><div class="stat"><b class="${dl>=0?'ok':'no'}">${rk?(dl>=0?'+':'')+dl:'—'}</b>${rk?'rating → '+S.rating:'thi lại, không tính rating'}</div></div><h2>Bảng xếp hạng cuối</h2><div class="bar"><input id="sq" placeholder="Tìm người dùng..." style="flex:1;min-width:160px"></div><div id="sd"></div><div id="pn"></div><div style="margin-top:16px"><button class="btn pri" id="bk2">Về danh sách contest</button></div>`;
+$('#bk2').onclick=()=>go('contest');$('#sq').oninput=e=>{B.q=e.target.value.trim().toLowerCase();B.pg=0;again()};again()}
+
+/* --- Bảng xếp hạng mùa giải (kiểu hackathon) --- */
+function seasonRows(){const A=[];BOTS.forEach(b=>{let n=0,sc=0,sv=0;CT.forEach(c=>{const x=bres(c,b);if(x.on){const r=sumC(c,x.res,1e9);n++;sc+=r.sc;sv+=r.n}});if(n)A.push({u:b,n,sc,sv})});
+let n=0,sc=0,sv=0;CT.forEach(c=>{const r=S.contests[c.id];if(r&&r.state==='done'){n++;sc+=r.score;sv+=r.solved}});A.push({u:ME(),me:1,n,sc,sv});
+A.sort((a,b)=>b.sc-a.sc||b.sv-a.sv||(a.u.h<b.u.h?-1:1));A.forEach((x,i)=>x.rk=i+1);return A}
+let LCC='';
+function lb(){const all=seasonRows(),mine=all.find(x=>x.me),t3=all.slice(0,3);B.pg=0;B.q='';
+const pod=x=>`<div class="card p${x.rk}"><div class="big">${medal(x.rk)}</div>${av(x.u,x.rk===1?56:46)}<div style="margin-top:8px">${uname(x.u)}</div><small class="mu">${flag(x.u.cc)} ${tier(x.u.rt)[1]}</small><b class="sc">${x.sc}</b><small class="mu">${x.sv} bài · ${x.n} contest</small></div>`;
+$('#main').innerHTML=`<div class="hero"><span class="pill">Mùa giải · ${CT.length} contest</span><h1>CppNote Cup</h1><p>Tổng điểm từ tất cả contest. Giải nhanh, ít nộp sai thì điểm cao hơn. Thi thêm contest để leo hạng.</p></div>
+<div class="pod">${[t3[1],t3[0],t3[2]].map(pod).join('')}</div>
+<div class="callout"><span>📍</span><div>${mine.n?`Bạn đang hạng <b>#${mine.rk}</b>/${all.length} với <b>${mine.sc}</b> điểm (${mine.sv} bài, ${mine.n} contest).`:'Bạn chưa tham gia contest nào nên chưa có hạng. Vào tab Contest để bắt đầu.'}</div></div>
+<div class="bar"><input id="sq" placeholder="Tìm người dùng..." style="flex:1;min-width:160px"><select id="cc"><option value="">Tất cả quốc gia</option><option value="VN" ${LCC==='VN'?'selected':''}>Việt Nam</option><option value="XX" ${LCC==='XX'?'selected':''}>Quốc tế</option></select></div><div id="sd"></div><div id="pn"></div>
+<p class="mu" style="font-size:12px;margin-top:18px">Bảng xếp hạng gồm cả người dùng mô phỏng để tạo không khí thi đấu. Điểm và hạng của bạn được lưu trên trình duyệt này.</p>`;
+const draw=()=>{const f=all.filter(x=>(!LCC||(LCC==='VN'?x.u.cc==='VN':x.u.cc!=='VN'))&&(!B.q||x.u.h.toLowerCase().includes(B.q))),pages=Math.max(1,Math.ceil(f.length/PS));B.pg=Math.max(0,Math.min(B.pg,pages-1));
+$('#sd').innerHTML=`<div class="wrap"><table class="tbl"><thead><tr><th>#</th><th>Người dùng</th><th>Contest</th><th>Bài giải</th><th>Điểm</th></tr></thead><tbody>${f.slice(B.pg*PS,B.pg*PS+PS).map(x=>`<tr class="${x.me?'me':''}"><td>${x.me&&!x.n?'—':medal(x.rk)}</td><td>${who(x.u)}</td><td>${x.n}</td><td>${x.sv}</td><td><b>${x.sc}</b></td></tr>`).join('')||'<tr><td colspan="5" class="mu">Không tìm thấy.</td></tr>'}</tbody></table></div>`;
+$('#pn').innerHTML=pagerH(f.length,B.pg,pages);bindP($('#pn'),draw);bindU($('#sd'))};
+$('#sq').oninput=e=>{B.q=e.target.value.trim().toLowerCase();B.pg=0;draw()};$('#cc').onchange=e=>{LCC=e.target.value;B.pg=0;draw()};bindU($('#main').querySelector('.pod')||$('#main'));draw()}
+
+/* --- Trang người dùng --- */
+const spark=a=>{const w=360,h=90,mn=Math.min(...a)-20,mx=Math.max(...a)+20;return`<svg viewBox="0 0 ${w} ${h}" width="100%" height="90" preserveAspectRatio="none"><polyline points="${a.map((v,i)=>Math.round(i*w/(a.length-1))+','+Math.round(h-(v-mn)/(mx-mn)*h)).join(' ')}" fill="none" stroke="var(--ac)" stroke-width="2.5" stroke-linejoin="round"/></svg>`};
+const rhist=u=>{const r=rng(hs(u.id+'h')),k=Math.max(3,Math.min(24,Math.round(u.cnt/2.5)+3)),a=[];for(let j=0;j<=k;j++){const f=j/k;a.push(Math.round(1000+(u.rt-1000)*Math.pow(f,.8)+gs(r)*45*(1-f)))}a[k]=u.rt;return a};
+function userP(id){if(id==='me')return go('profile');const u=BOTS.find(b=>b.id===id);if(!u)return go('lb');const ti=tier(u.rt),a=rhist(u),sr=seasonRows().find(x=>x.u===u);
+const res=CT.map(c=>{if(!bres(c,u).on)return null;const rw=rowsC(c,S.contests[c.id]&&S.contests[c.id].state==='done'?S.contests[c.id].me:null,c.dur*60),x=rw.find(y=>y.u===u);return{c,x,n:rw.length}}).filter(Boolean);
+$('#main').innerHTML=`<button class="btn" id="bk">← Quay lại</button><div class="wh" style="margin:16px 0;gap:16px">${av(u,72)}<div><h1 style="margin:0;color:${ti[2]}">${esc(u.h)}</h1><div class="mu">${ti[1]} · ${flag(u.cc)} ${CCN[u.cc]}${u.org?' · '+esc(u.org):''}</div><div class="mu" style="font-size:13px">Tham gia ${u.jn.toLocaleDateString('vi-VN')} · ${seen(u)}</div></div></div>
+<div class="stats"><div class="stat"><b style="color:${ti[2]}">${u.rt}</b>rating</div><div class="stat"><b>${Math.max(...a)}</b>cao nhất</div><div class="stat"><b>${u.cnt}</b>contest</div><div class="stat"><b>${u.sv}</b>bài đã giải</div><div class="stat"><b>${sr?'#'+sr.rk:'—'}</b>hạng mùa giải</div></div>
+<h2>Biểu đồ rating</h2><div class="card">${spark(a)}</div><h2>Contest trên CppNote</h2>${res.length?`<div class="wrap"><table class="tbl"><thead><tr><th>Contest</th><th>Hạng</th><th>Giải</th><th>Điểm</th></tr></thead><tbody>${res.map(({c,x,n})=>`<tr><td>${esc(c.name)}</td><td>${x.rk}/${n}</td><td>${x.n}/${c.ids.length}</td><td>${x.sc}</td></tr>`).join('')}</tbody></table></div>`:'<p class="mu">Chưa tham gia contest nào trong mùa giải này.</p>'}`;
+$('#bk').onclick=()=>go(UB.k==='run'?'contest':UB.k,UB.a)}
+
+/* --- Hồ sơ của bạn --- */
+function profile(){const u=S.user,ti=tier(S.rating),sr=seasonRows().find(x=>x.me),done=CT.filter(c=>cst(c)===2).length;let av2=u.av;
+$('#main').innerHTML=`<h1>👤 Hồ sơ của bạn</h1><div class="wh" style="margin:12px 0 18px;gap:16px">${av(ME(),72)}<div><h2 style="margin:0;color:${ti[2]}">${esc(u.name)}</h2><div class="mu">${ti[1]} · ${flag(u.cc)} ${CCN[u.cc]}</div></div></div>
+<div class="stats"><div class="stat"><b style="color:${ti[2]}">${S.rating}</b>rating</div><div class="stat"><b>${S.peak||S.rating}</b>cao nhất</div><div class="stat"><b>${Object.keys(S.done).length}/${P.length}</b>bài đã giải</div><div class="stat"><b>${done}/${CT.length}</b>contest đã thi</div><div class="stat"><b>${sr.n?'#'+sr.rk:'—'}</b>hạng mùa giải</div></div>
+<h2>Chỉnh sửa hồ sơ</h2><div class="card"><div class="bar"><input id="un" maxlength="20" value="${esc(u.name)}" placeholder="Tên người dùng"><select id="uc">${Object.entries(CCN).map(([k,v])=>`<option value="${k}" ${u.cc===k?'selected':''}>${flag(k)} ${v}</option>`).join('')}</select></div>
+<div class="bar" id="avs">${AVS.map(a=>`<button class="btn pick ${a===u.av?'on':''}" data-a="${a}">${a}</button>`).join('')}</div><div class="mu" style="font-size:12px">Tên 3–20 ký tự: chữ không dấu, số hoặc dấu gạch dưới.</div><div style="margin-top:12px"><button class="btn pri" id="sv">Lưu hồ sơ</button></div><div id="pm"></div></div>
+<h2>Lịch sử thi</h2>${S.hist.length?`<div class="wrap"><table class="tbl"><thead><tr><th>Ngày</th><th>Contest</th><th>Hạng</th><th>Giải</th><th>Rating</th></tr></thead><tbody>${S.hist.slice().reverse().map(h=>`<tr><td>${h.d}</td><td>${esc(h.c||'Contest (cũ)')}</td><td>${h.rank}/${h.n}</td><td>${h.s}/5</td><td class="${h.dl>=0?'ok':'no'}">${h.dl>=0?'+':''}${h.dl}</td></tr>`).join('')}</tbody></table></div>`:'<p class="mu">Chưa tham gia contest nào.</p>'}`;
+$('#avs').querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{av2=b.dataset.a;$('#avs').querySelectorAll('[data-a]').forEach(x=>x.classList.toggle('on',x===b))});
+$('#sv').onclick=()=>{const n=$('#un').value.trim(),m=$('#pm');if(!/^[A-Za-z0-9_]{3,20}$/.test(n))return m.innerHTML='<div class="v no">Tên không hợp lệ.</div>';
+if(BOTS.some(b=>b.h.toLowerCase()===n.toLowerCase()))return m.innerHTML='<div class="v no">Tên này đã có người dùng khác sử dụng.</div>';S.user={name:n,av:av2,cc:$('#uc').value};save();nav();profile();$('#pm').innerHTML='<div class="v ok">Đã lưu hồ sơ.</div>'}}
+
 async function judge(code,tests,p){const r=await fetch('/api/judge',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code,tests,problem:{q:p&&p.q,fmt:p&&p.fmt}})});let d;try{d=await r.json()}catch(e){throw new Error('Server không phản hồi đúng (HTTP '+r.status+')')}if(!r.ok)throw new Error(d.error||r.status);return d}
 function vdJudge(R,att){const nt=R.mode==='ai'?'<div class="mu" style="font-size:12px;margin-top:6px">🤖 Do AI giả lập chạy code, thời gian là ước lượng.</div>':'';const ch=R.tests.map((t,k)=>`<span class="tag ${t.ok?'l1':'l3'}">#${k+1} ${t.ok?'✓':esc(t.status)}</span>`).join(' ');
 if(R.ok)return `<div class="v ok"><b>✓ Accepted</b> · ${R.passed}/${R.total} test<br>${ch}${nt}</div>`;
@@ -186,5 +320,5 @@ return `<div class="v no"><b>✗ ${esc(f.status)}</b> trên test #${f.n} · ${R.
 function gen(){$('#main').innerHTML=`<h1>✨ AI tạo bài</h1><p class="mu">Claude soạn đề mới. Với bài viết code, AI viết thêm lời giải mẫu và đáp án cho từng test.</p><div class="bar"><input id="gt" placeholder="Chủ đề (vd: vector, DP, BFS) hoặc để trống" style="flex:1;min-width:200px"><select id="gl">${[1,2,3].map(i=>`<option value="${i}">${LV[i]}</option>`).join('')}</select><select id="gy"><option value="code">Viết code (chấm test case)</option><option value="mcq">Trắc nghiệm</option></select><button class="btn pri" id="gb">Tạo bài</button></div><div id="gs"></div>`;
 $('#gb').onclick=async()=>{const b=$('#gb');b.disabled=true;$('#gs').innerHTML='<div class="v">⏳ Đang tạo bài, có thể mất 20–40 giây...</div>';
 try{const r=await fetch('/api/generate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({topic:$('#gt').value,lv:+$('#gl').value,ty:$('#gy').value})});let d;try{d=await r.json()}catch(e){throw new Error('Server không phản hồi đúng (HTTP '+r.status+')')}if(!r.ok)throw new Error(d.error||r.status);d.id=P.length;P.push(d);S.custom.push(d);save();nav();openP(d.id)}catch(e){b.disabled=false;$('#gs').innerHTML='<div class="v no">Không tạo được: '+esc(e.message)+'</div>'}}}
-go('home');
+if(S.run&&CT.some(x=>x.id===S.run.id))startC(S.run.id,true);else{S.run=null;go('home')}
 </script></body></html>
