@@ -50,12 +50,12 @@ async function callOnce(prompt, ms, o) {
 }
 
 // Thử lại tối đa 3 lần nhưng dừng sớm để không vượt maxDuration
-async function ask(prompt, deadline, o = {}) {
+async function askSeq(prompt, deadline, o = {}) {
   let last, opt = { ...o };
   for (let k = 0; k < 3; k++) {
     const left = deadline - Date.now();
     if (left < 6000) break;
-    try { return await callOnce(prompt, Math.min(left, opt.perCall || 30000), opt); }
+    try { return await callOnce(prompt, Math.min(left, opt.perCall || 45000), opt); }
     catch (e) {
       if (e.name === 'TimeoutError' || e.name === 'AbortError') e = new Error('Model free phản hồi quá chậm');
       last = e; if (e.fatal) throw e;
@@ -64,6 +64,15 @@ async function ask(prompt, deadline, o = {}) {
     }
   }
   throw last || new Error('Hết thời gian chờ model, hãy thử lại');
+}
+
+// Chạy song song vài yêu cầu, lấy kết quả hợp lệ về trước. Router free chọn model ngẫu nhiên nên có lần trúng model chậm/lỗi.
+// AI_PARALLEL=1 để tắt (nếu bị giới hạn số request của OpenRouter).
+async function ask(prompt, deadline, o = {}) {
+  const n = Math.max(1, Math.min(3, Math.round(o.parallel != null ? o.parallel : (+process.env.AI_PARALLEL || 2))));
+  if (n === 1) return askSeq(prompt, deadline, o);
+  try { return await Promise.any(Array.from({ length: n }, () => askSeq(prompt, deadline, o))); }
+  catch (e) { const er = e.errors || []; throw er.find(x => x && x.fatal) || er[0] || e; }
 }
 
 const norm = s => String(s || '').replace(/\r/g, '').split('\n').map(l => l.replace(/\s+$/, '')).join('\n').trim();
