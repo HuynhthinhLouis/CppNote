@@ -129,7 +129,7 @@ P.forEach((p,i)=>p.id=i);
 let S={done:{},notes:{},rating:1000,hist:[],theme:'',custom:[]},F={lv:0,ty:'',q:''},C=null,tick=null,cur='home';
 try{Object.assign(S,JSON.parse(localStorage.getItem('cppnote')||'{}'))}catch(e){}
 (S.custom||(S.custom=[])).forEach(c=>{c.id=P.length;P.push(c)});
-S.contests=S.contests||{};S.run=S.run||null;S.user=S.user||{name:'guest'+(1000+Math.floor(Math.random()*9000)),av:'🦊',cc:'VN'};
+S.contests=S.contests||{};S.packs=S.packs||{};S.run=S.run||null;S.user=S.user||{name:'guest'+(1000+Math.floor(Math.random()*9000)),av:'🦊',cc:'VN'};
 const save=()=>{try{localStorage.setItem('cppnote',JSON.stringify(S))}catch(e){}};
 const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
 const fmt=s=>{s=Math.floor(s);return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')};
@@ -143,11 +143,12 @@ $('#nav').querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{const k=b.data
 let LA=null,UB={k:'lb'};
 function go(k,a){clearInterval(tick);if(k==='user')UB={k:cur,a:LA};cur=k;LA=a;nav();({home,list,contest,gen,lb,profile,lobby,board,user:userP})[k](a);window.scrollTo(0,0)}
 function home(){const T=[['Cú pháp, biến, kiểu dữ liệu','Nhập xuất cin/cout','if/else, vòng lặp','Mảng cơ bản'],['Hàm, tham chiếu','Con trỏ, string','STL: vector, set, map','sort, độ phức tạp'],['Quy hoạch động','Đồ thị: BFS, Dijkstra','Tìm kiếm nhị phân, bit','Cấu trúc dữ liệu nâng cao']];
-$('#main').innerHTML=`<div class="hero"><span class="pill">C++ · Kiểu Codeforces · Contest ảo</span><h1>Học C++ như đang luyện contest</h1><p>Từ in dòng đầu tiên đến BFS, Dijkstra. Làm bài, ghi chú, thi contest và leo bảng xếp hạng mùa giải.</p><button class="btn white" data-lv="0">Bắt đầu luyện tập →</button></div>
-<div class="callout"><span>💡</span><div>Mỗi bài có ghi chú riêng của bạn (tự lưu trong trình duyệt). Trình duyệt không chạy được trình biên dịch C++, nên bài viết code được chấm sơ bộ theo cấu trúc và có đáp án tham khảo để bạn tự đối chiếu.</div></div>
+$('#main').innerHTML=`<div class="hero"><span class="pill">C++ · Kiểu Codeforces · Đề mới mỗi ngày</span><h1>Học C++ như đang luyện contest</h1><p>Từ in dòng đầu tiên đến BFS, Dijkstra. Mỗi ngày có 1 bài mới và 1 contest 5 bài code do AI soạn. Làm bài, ghi chú, thi contest và leo bảng xếp hạng mùa giải.</p><button class="btn white" data-lv="0">Bắt đầu luyện tập →</button></div>
+${dailyCard()}
+<div class="callout"><span>💡</span><div>Mỗi bài có ghi chú riêng của bạn (tự lưu trong trình duyệt). Bài viết code được chấm theo test case: AI giả lập compiler, báo AC / WA / CE / RE / TLE.</div></div>
 <div class="stats"><div class="stat"><b>${Object.keys(S.done).length}/${P.length}</b>bài đã giải</div><div class="stat"><b>${S.rating}</b>rating</div><div class="stat"><b>${S.hist.length}</b>contest đã thi</div></div>
 <h2>Lộ trình</h2><div class="cards">${T.map((t,i)=>`<div class="card"><h3><span class="tag l${i+1}">${LV[i+1]}</span></h3><div class="pg"><i style="width:${Math.round(100*P.filter(p=>p.lv==i+1&&S.done[p.id]).length/P.filter(p=>p.lv==i+1).length)}%"></i></div><ul>${t.map(x=>`<li>${x}</li>`).join('')}</ul><button class="btn pri" data-lv="${i+1}">Luyện tập (${P.filter(p=>p.lv==i+1).length} bài)</button></div>`).join('')}</div>`;
-document.querySelectorAll('[data-lv]').forEach(b=>b.onclick=()=>{F.lv=+b.dataset.lv;go('list')})}
+document.querySelectorAll('[data-lv]').forEach(b=>b.onclick=()=>{F.lv=+b.dataset.lv;go('list')});$('#dp')&&($('#dp').onclick=()=>openP(P.find(x=>x.daily===vnToday()).id));$('#dr')&&($('#dr').onclick=()=>loadToday())}
 function list(){const rows=()=>P.filter(p=>(!F.lv||p.lv==F.lv)&&(!F.ty||p.ty==F.ty)&&(!F.q||(p.t+p.tg.join(' ')).toLowerCase().includes(F.q.toLowerCase())));
 $('#main').innerHTML=`<h1>📋 Problemset</h1><div class="bar"><select id="fl"><option value="0">Mọi cấp độ</option>${[1,2,3].map(i=>`<option value="${i}" ${F.lv==i?'selected':''}>${LV[i]}</option>`).join('')}</select><select id="ft"><option value="">Mọi dạng</option>${Object.entries(TY).map(([k,v])=>`<option value="${k}" ${F.ty==k?'selected':''}>${v}</option>`).join('')}</select><input id="fq" placeholder="Tìm bài hoặc tag..." value="${esc(F.q)}"></div><div class="wrap"><table class="tbl"><thead><tr><th></th><th>Tên bài</th><th>Cấp độ</th><th>Dạng</th><th>Rating</th></tr></thead><tbody id="tb"></tbody></table></div>`;
 const draw=()=>{$('#tb').innerHTML=rows().map(p=>`<tr class="row" data-i="${p.id}"><td class="ok">${S.done[p.id]?'✓':''}</td><td>${String.fromCharCode(65+p.id%26)}. ${p.t}<br>${p.tg.map(g=>`<span class="tag">${g}</span>`).join('')}</td><td>${badge(p)}</td><td>${TY[p.ty]}</td><td>${p.r}</td></tr>`).join('')||'<tr><td colspan="5" class="mu">Không có bài phù hợp.</td></tr>';
@@ -204,20 +205,17 @@ const uname=u=>`<a class="un" data-u="${u.id}" style="color:${tier(u.rt)[2]}">${
 const av=(u,z=28)=>`<span class="av" style="width:${z}px;height:${z}px;font-size:${Math.round(z*.45)}px;background:${u.me?'var(--cd)':`linear-gradient(135deg,hsl(${u.col} 65% 52%),hsl(${(u.col+55)%360} 65% 42%))`}">${u.me?S.user.av:esc(u.h.slice(0,2).toUpperCase())}</span>`;
 const who=u=>`<span class="wh">${av(u)}<span>${uname(u)}<small>${flag(u.cc)} ${tier(u.rt)[1]} · ${u.rt}</small></span></span>`;
 const L=i=>String.fromCharCode(65+i),pts=p=>Math.round(p.r/10),medal=k=>k===1?'🥇':k===2?'🥈':k===3?'🥉':k,PS=25,B={pg:0,q:''};
-// Bộ đề cố định: contest nào cũng có đề, thời lượng và giới hạn rating riêng
-const CT=[
-{id:'r1',name:'CppNote Round #1',dv:'Div. 4',dur:20,cap:1450,ids:[0,1,2,3,5],ab:'Khởi động: cú pháp, nhập xuất, vòng lặp.'},
-{id:'r2',name:'CppNote Round #2',dv:'Div. 4',dur:20,cap:1450,ids:[4,6,7,1,5],ab:'Đọc hiểu code, bắt lỗi cơ bản.'},
-{id:'r3',name:'CppNote Round #3',dv:'Div. 3',dur:30,cap:1750,ids:[8,9,10,12,11],ab:'Hàm, STL và độ phức tạp.'},
-{id:'r4',name:'CppNote Round #4',dv:'Div. 3',dur:35,cap:1750,ids:[13,14,23,15,10],ab:'STL, tràn số, sắp xếp.'},
-{id:'r5',name:'CppNote Round #5',dv:'Div. 2',dur:40,cap:2050,ids:[16,17,19,22,15],ab:'Thuật toán, bit và con trỏ.'},
-{id:'h1',name:'Hackathon: Graph & Data Structures',dv:'Div. 1',dur:50,cap:9999,ids:[18,20,21,24,25],ab:'Đồ thị, cấu trúc dữ liệu, bài khó.'}];
+// Contest sinh theo ngày: mỗi gói (S.packs[ngày]) có 5 bài code riêng, KHÔNG nằm trong Problemset
+let CT=[];
+const fmtD=d=>d.slice(8,10)+'/'+d.slice(5,7);
+const vnToday=()=>GEN.today||new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Ho_Chi_Minh'}).format(new Date());
+function buildCT(){CT=Object.values(S.packs).filter(k=>k.meta&&k.ps.length&&k.ps.every(Boolean)).sort((a,b)=>a.date<b.date?1:-1).map(k=>({id:'d'+k.date,date:k.date,name:k.meta.name,dv:k.meta.dv,dur:k.meta.dur,cap:k.meta.cap,ab:k.meta.ab,ps:k.ps,ids:k.ps.map((_,x)=>x)}))}
 const STN=['Chưa làm','Đang làm','Đã hoàn thành'];
 const cst=c=>S.run&&S.run.id===c.id?1:S.contests[c.id]&&S.contests[c.id].state==='done'?2:0;
-const pc=(c,i,r)=>{const q=pts(P[c.ids[i]]);return Math.max(Math.round(q*.3),Math.round(q*(1-.4*r.t/(c.dur*60))-5*r.w))};
+const pc=(c,i,r)=>{const q=pts(c.ps[i]);return Math.max(Math.round(q*.3),Math.round(q*(1-.4*r.t/(c.dur*60))-5*r.w))};
 const BC={};
 function bres(c,b){const k=c.id+b.id;if(BC[k])return BC[k];const r=rng(hs(k)),dur=c.dur*60,on=b.rt<=c.cap&&r()<.5+b.act*.4,perf=b.rt+gs(r)*110;
-const res=c.ids.map(i=>{const p=P[i],so=r()<1/(1+Math.exp((p.r-perf)/170)),t=so?Math.min(dur,Math.max(30,dur*(.05+.85*r()*Math.min(1,1.25-perf/2300)))):null;return{t,w:Math.floor(r()*r()*3),u:so?0:(r()<.3?1+Math.floor(r()*3):0)}});return BC[k]={on,res}}
+const res=c.ps.map(p=>{const so=r()<1/(1+Math.exp((p.r-perf)/170)),t=so?Math.min(dur,Math.max(30,dur*(.05+.85*r()*Math.min(1,1.25-perf/2300)))):null;return{t,w:Math.floor(r()*r()*3),u:so?0:(r()<.3?1+Math.floor(r()*3):0)}});return BC[k]={on,res}}
 function sumC(c,res,s){let n=0,sc=0,last=0;res.forEach((r,i)=>{if(r.t!=null&&r.t<=s){n++;sc+=pc(c,i,r);last=Math.max(last,r.t)}});return{n,sc,last}}
 function rowsC(c,me,s){const o=[];BOTS.forEach(b=>{const x=bres(c,b);if(x.on)o.push({u:b,res:x.res,...sumC(c,x.res,s)})});if(me)o.push({u:ME(),res:me,me:1,...sumC(c,me,s)});
 o.sort((a,b)=>b.sc-a.sc||a.last-b.last||(a.u.h<b.u.h?-1:1));o.forEach((x,i)=>x.rk=i+1);return o}
@@ -232,24 +230,40 @@ const sl=f.slice(B.pg*PS,B.pg*PS+PS),mine=rows.find(x=>x.me),pin=mine&&!B.q&&!sl
 $('#sd').innerHTML=`<div class="wrap"><table class="tbl"><thead><tr><th>#</th><th>Người dùng</th><th>Giải</th><th>Điểm</th>${c.ids.map((_,i)=>`<th>${L(i)}</th>`).join('')}</tr></thead><tbody>${pin.concat(sl).map(x=>`<tr class="${x.me?'me':''}"><td>${medal(x.rk)}</td><td>${who(x.u)}</td><td>${x.n}/${c.ids.length}</td><td><b>${x.sc}</b></td>${cells(c,x,s)}</tr>`).join('')||`<tr><td colspan="${4+c.ids.length}" class="mu">Không tìm thấy.</td></tr>`}</tbody></table></div>`;
 $('#pn').innerHTML=pagerH(f.length,B.pg,pages);bindP($('#pn'),again);if(!live)bindU($('#sd'))}
 
+/* --- Đề tự động mỗi ngày --- */
+let GEN={busy:{},err:{},today:null,loading:false};
+const refresh=()=>{if(cur==='contest')contest();else if(cur==='home')home()};
+async function api(q){const r=await fetch('/api/daily?'+q);let d;try{d=await r.json()}catch(e){throw new Error('Server không phản hồi đúng (HTTP '+r.status+')')}if(!r.ok)throw new Error(d.error||'HTTP '+r.status);return d}
+function addDaily(p,t){if(S.custom.some(c=>c.daily===t))return;p.daily=t;p.id=P.length;P.push(p);S.custom.push(p);save();nav()}
+async function loadToday(){if(GEN.loading)return;GEN.loading=true;
+try{const m=await api('slot=meta'),t=m.date;GEN.today=t;let k=S.packs[t];if(!k||!k.meta||k.ps.length!==m.levels.length)k=S.packs[t]={date:t,meta:m,ps:m.levels.map(()=>null)};
+Object.keys(S.packs).sort().slice(0,-30).forEach(d=>delete S.packs[d]);save();buildCT();
+const job=async sl=>{GEN.busy[sl]=true;GEN.err[sl]='';refresh();try{const d=await api('date='+t+'&slot='+sl);if(sl==='daily')addDaily(d.problem,t);else{k.ps[+sl.slice(1)]=d.problem;save();buildCT()}}catch(e){GEN.err[sl]=e.message}GEN.busy[sl]=false;refresh()};
+const todo=[];if(!P.some(x=>x.daily===t))todo.push('daily');k.ps.forEach((x,i)=>{if(!x)todo.push('c'+i)});await Promise.all(todo.map(job))}
+catch(e){GEN.err.meta=e.message}finally{GEN.loading=false;refresh()}}
+function genCard(){const k=S.packs[vnToday()];if(k&&k.ps.length&&k.ps.every(Boolean))return'';const n=k&&k.ps.length||5,got=k?k.ps.filter(Boolean).length:0,busy=GEN.loading||Object.values(GEN.busy).some(Boolean),er=Object.values(GEN.err).find(Boolean);
+return`<div class="card"><h3>📅 Contest hôm nay</h3><p class="mu">${busy?`AI đang soạn đề: ${got}/${n} bài code đã xong (mất khoảng 1–2 phút)...`:er?'Chưa tạo đủ đề: '+esc(er):'Chưa có đề hôm nay.'}</p><div class="pg"><i style="width:${Math.round(100*got/n)}%"></i></div><button class="btn pri" id="rg" ${busy?'disabled':''}>${busy?'Đang tạo...':'Thử tạo lại'}</button></div>`}
+function dailyCard(){const t=vnToday(),p=P.find(x=>x.daily===t),busy=GEN.loading||GEN.busy.daily;
+return`<div class="callout" style="align-items:center"><span>📅</span><div style="flex:1"><b>Bài của ngày ${fmtD(t)}</b><br>${p?`${esc(p.t)} · ${badge(p)} · Rating ${p.r} ${S.done[p.id]?'<span class="ok">✓ Đã giải</span>':''}`:busy?'AI đang soạn đề hôm nay...':GEN.err.daily?'Chưa tạo được: '+esc(GEN.err.daily):'Chưa có bài hôm nay.'}</div>${p?`<button class="btn pri" id="dp">${S.done[p.id]?'Xem lại':'Làm ngay'}</button>`:`<button class="btn" id="dr" ${busy?'disabled':''}>Tạo lại</button>`}</div>`}
+
 /* --- Danh sách contest (bộ đề) --- */
 let CF=-1;
 function contest(){const done=CT.filter(c=>cst(c)===2).length,list=CT.filter(c=>CF<0||cst(c)===CF);
-const card=c=>{const st=cst(c),r=S.contests[c.id];return`<div class="card"><h3>${esc(c.name)}</h3><div><span class="tag">${c.dv}</span><span class="tag">${c.dur} phút</span><span class="tag">${c.ids.length} bài</span> <span class="st st${st}">${STN[st]}</span></div><p class="mu">${c.ab}</p><div class="pg"><i style="width:${r?Math.round(100*r.solved/c.ids.length):0}%"></i></div><div class="mu" style="font-size:13px">${r&&r.state==='done'?`Hạng ${r.rank}/${r.n} · ${r.solved}/${c.ids.length} bài · ${r.score} điểm`:partN(c)+' người đã tham gia'}</div><div style="margin-top:12px"><button class="btn pri" data-c="${c.id}">${st===1?'Tiếp tục':st===2?'Xem kết quả':'Vào phòng thi'}</button></div></div>`};
-$('#main').innerHTML=`<h1>🏆 Contest</h1><p class="mu">Mỗi contest là một bộ đề cố định, chấm điểm kiểu hackathon: giải càng sớm điểm càng cao, mỗi lần nộp sai trừ 5 điểm. Bạn đã hoàn thành ${done}/${CT.length} bộ đề.</p>
+const card=c=>{const st=cst(c),r=S.contests[c.id];return`<div class="card"><h3>${esc(c.name)}</h3><div><span class="tag">${c.dv}</span><span class="tag">${c.dur} phút</span><span class="tag">${c.ids.length} bài code</span>${c.date===vnToday()?'<span class="tag">Hôm nay · tính rating</span>':'<span class="tag">'+fmtD(c.date)+'</span>'} <span class="st st${st}">${STN[st]}</span></div><p class="mu">${c.ab}</p><div class="pg"><i style="width:${r?Math.round(100*r.solved/c.ids.length):0}%"></i></div><div class="mu" style="font-size:13px">${r&&r.state==='done'?`Hạng ${r.rank}/${r.n} · ${r.solved}/${c.ids.length} bài · ${r.score} điểm`:partN(c)+' người đã tham gia'}</div><div style="margin-top:12px"><button class="btn pri" data-c="${c.id}">${st===1?'Tiếp tục':st===2?'Xem kết quả':'Vào phòng thi'}</button></div></div>`};
+$('#main').innerHTML=`<h1>🏆 Contest</h1><p class="mu">Mỗi ngày AI soạn một contest mới gồm 5 bài code đầy đủ (viết chương trình hoàn chỉnh), khác hẳn Problemset. Chỉ contest của hôm nay được tính rating; các ngày trước thi thử được. Chấm điểm kiểu hackathon: giải càng sớm điểm càng cao, mỗi lần nộp sai trừ 5 điểm. Bạn đã hoàn thành ${done}/${CT.length} bộ đề.</p>
 <div class="tabs">${[[-1,'Tất cả'],[0,'Chưa làm'],[1,'Đang làm'],[2,'Đã hoàn thành']].map(([k,l])=>`<button class="btn ${CF===k?'on':''}" data-f="${k}">${l} (${k<0?CT.length:CT.filter(c=>cst(c)===k).length})</button>`).join('')}</div>
-<div class="cards">${list.map(card).join('')||'<p class="mu">Không có contest phù hợp.</p>'}</div>
+<div class="cards">${CF<=0?genCard():''}${list.map(card).join('')}</div>${!list.length&&!(CF<=0&&genCard())?'<p class="mu">Không có contest phù hợp.</p>':''}
 <h2>Lịch sử thi</h2>${S.hist.length?`<div class="wrap"><table class="tbl"><thead><tr><th>Ngày</th><th>Contest</th><th>Hạng</th><th>Giải</th><th>Rating</th></tr></thead><tbody>${S.hist.slice().reverse().map(h=>`<tr><td>${h.d}</td><td>${esc(h.c||'Contest (cũ)')}</td><td>${h.rank}/${h.n}</td><td>${h.s}/5</td><td class="${h.dl>=0?'ok':'no'}">${h.dl>=0?'+':''}${h.dl}</td></tr>`).join('')}</tbody></table></div>`:'<p class="mu">Chưa có contest nào. Rating hiện tại: '+S.rating+'</p>'}`;
-$('#main').querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{CF=+b.dataset.f;contest()});
+$('#main').querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{CF=+b.dataset.f;contest()});$('#rg')&&($('#rg').onclick=()=>loadToday());
 $('#main').querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>go('lobby',b.dataset.c))}
 
 /* --- Phòng thi: bộ đề, trạng thái từng bài, top 10 --- */
-function lobby(id){const c=CT.find(x=>x.id===id);if(!c)return go('contest');const st=cst(c),r=S.contests[id],dn=r&&r.state==='done',run=S.run&&S.run.id===id?S.run:null,pr=c.ids.map(i=>P[i]),top=rowsC(c,dn?r.me:null,c.dur*60);
-const stat=(p,i)=>{const m=dn?r.me[i]:run&&run.me[i];if(m&&m.t!=null)return`<span class="ok">✓ Đã giải · ${fmt(m.t)}</span>`;if(S.done[p.id])return'<span class="ok">◐ Đã làm ở Problemset</span>';return dn?'<span class="no">✗ Chưa giải được</span>':'<span class="mu">· Chưa làm</span>'};
-$('#main').innerHTML=`<button class="btn" id="bk">← Danh sách contest</button><h1>${esc(c.name)}</h1><div><span class="tag">${c.dv}</span><span class="tag">${c.dur} phút</span><span class="tag">${c.ids.length} bài</span><span class="tag">${partN(c)} người tham gia</span> <span class="st st${st}">${STN[st]}</span></div><p class="mu">${c.ab} Giới hạn rating tham gia: ${c.cap>=9999?'không giới hạn':'≤ '+c.cap}.</p>
-${dn?`<div class="stats"><div class="stat"><b>${r.rank}/${r.n}</b>thứ hạng</div><div class="stat"><b>${r.solved}/${c.ids.length}</b>bài giải</div><div class="stat"><b>${r.score}</b>điểm</div><div class="stat"><b class="${r.dl>=0?'ok':'no'}">${r.dl>=0?'+':''}${r.dl}</b>rating</div></div>`:''}
+function lobby(id){const c=CT.find(x=>x.id===id);if(!c)return go('contest');const st=cst(c),r=S.contests[id],dn=r&&r.state==='done',run=S.run&&S.run.id===id?S.run:null,pr=c.ps,rated=c.date===vnToday(),top=rowsC(c,dn?r.me:null,c.dur*60);
+const stat=(p,i)=>{const m=dn?r.me[i]:run&&run.me[i];if(m&&m.t!=null)return`<span class="ok">✓ Đã giải · ${fmt(m.t)}</span>`;return dn?'<span class="no">✗ Chưa giải được</span>':'<span class="mu">· Chưa làm</span>'};
+$('#main').innerHTML=`<button class="btn" id="bk">← Danh sách contest</button><h1>${esc(c.name)}</h1><div><span class="tag">${c.dv}</span><span class="tag">${c.dur} phút</span><span class="tag">${c.ids.length} bài</span><span class="tag">${partN(c)} người tham gia</span> <span class="st st${st}">${STN[st]}</span></div><p class="mu">${c.ab} Toàn bộ là bài viết code, đề riêng của contest, không có trong Problemset. Giới hạn rating tham gia: ${c.cap>=9999?'không giới hạn':'≤ '+c.cap}.</p>
+${dn?`<div class="stats"><div class="stat"><b>${r.rank}/${r.n}</b>thứ hạng</div><div class="stat"><b>${r.solved}/${c.ids.length}</b>bài giải</div><div class="stat"><b>${r.score}</b>điểm</div><div class="stat"><b class="${r.dl>=0?'ok':'no'}">${r.rated===false?'—':(r.dl>=0?'+':'')+r.dl}</b>rating</div></div>`:''}
 <h2>Bộ đề</h2><div class="wrap"><table class="tbl"><thead><tr><th>#</th><th>Tên bài</th><th>Cấp độ</th><th>Dạng</th><th>Điểm</th><th>Trạng thái</th></tr></thead><tbody>${pr.map((p,i)=>`<tr><td>${L(i)}</td><td>${esc(p.t)}</td><td>${badge(p)}</td><td>${TY[p.ty]}</td><td>${pts(p)}</td><td>${stat(p,i)}</td></tr>`).join('')}</tbody></table></div>
-<div class="bar" style="margin-top:16px"><button class="btn pri" id="go">${st===1?'Tiếp tục thi':st===2?'Thi lại (không tính rating)':'Bắt đầu thi'}</button><button class="btn" id="fb">Xem bảng xếp hạng đầy đủ</button></div>
+<div class="bar" style="margin-top:16px"><button class="btn pri" id="go">${st===1?'Tiếp tục thi':st===2?'Thi lại (không tính rating)':rated?'Bắt đầu thi (tính rating)':'Thi thử (không tính rating)'}</button><button class="btn" id="fb">Xem bảng xếp hạng đầy đủ</button></div>
 <h2>Top 10</h2><div class="wrap"><table class="tbl"><thead><tr><th>#</th><th>Người dùng</th><th>Giải</th><th>Điểm</th></tr></thead><tbody>${top.slice(0,10).map(x=>`<tr class="${x.me?'me':''}"><td>${medal(x.rk)}</td><td>${who(x.u)}</td><td>${x.n}/${c.ids.length}</td><td><b>${x.sc}</b></td></tr>`).join('')}</tbody></table></div>`;
 $('#bk').onclick=()=>go('contest');$('#fb').onclick=()=>go('board',id);$('#go').onclick=()=>startC(id,st===1);bindU($('#main'))}
 function board(id){const c=CT.find(x=>x.id===id);if(!c)return go('contest');const r=S.contests[id],me=r&&r.state==='done'?r.me:null,again=()=>drawB(c,me,c.dur*60,again);B.pg=0;B.q='';
@@ -258,8 +272,8 @@ $('#bk').onclick=()=>go('lobby',id);$('#sq').oninput=e=>{B.q=e.target.value.trim
 
 /* --- Làm bài trong contest (đồng hồ tính theo mốc t0 nên tải lại trang vẫn tiếp tục được) --- */
 function startC(id,resume){const c=CT.find(x=>x.id===id);if(S.run&&S.run.id!==id)return alert('Bạn đang trong một contest khác, hãy hoàn thành nó trước.');
-if(!resume||!S.run){S.run={id,t0:Date.now(),me:c.ids.map(()=>({t:null,w:0})),ranked:cst(c)!==2};save()}
-const r=S.run;C={c,pr:c.ids.map(i=>P[i]),t0:r.t0,dur:c.dur*60,me:r.me,tab:0,over:false,ranked:r.ranked};B.pg=0;B.q='';cur='run';nav();run();clearInterval(tick);tick=setInterval(upd,1000)}
+if(!resume||!S.run){S.run={id,t0:Date.now(),me:c.ids.map(()=>({t:null,w:0})),first:cst(c)!==2,ranked:cst(c)!==2&&c.date===vnToday()};save()}
+const r=S.run;C={c,pr:c.ps,t0:r.t0,dur:c.dur*60,me:r.me,tab:0,over:false,ranked:r.ranked,first:r.first!==undefined?r.first:r.ranked};B.pg=0;B.q='';cur='run';nav();run();clearInterval(tick);tick=setInterval(upd,1000)}
 function run(){const c=C.c;$('#main').innerHTML=`<div class="bar" style="align-items:center;justify-content:space-between"><div><h1 style="margin:0">${esc(c.name)}</h1><span class="tag">${c.dv}</span>${C.ranked?'':'<span class="tag">Thi lại · không tính rating</span>'}</div><div class="timer" id="tm"></div></div><div class="tabs" id="tabs"></div><div id="cp"></div><h2>Bảng xếp hạng trực tiếp</h2><div class="bar"><input id="sq" placeholder="Tìm người dùng..." style="flex:1;min-width:160px"><button class="btn" id="mine">Về hạng của tôi</button></div><div id="sd"></div><div id="pn"></div><div style="margin-top:16px"><button class="btn" id="fin">Kết thúc sớm</button></div>`;
 $('#fin').onclick=()=>{if(confirm('Kết thúc contest?'))finish()};$('#sq').oninput=e=>{B.q=e.target.value.trim().toLowerCase();B.pg=0;upd()};
 $('#mine').onclick=()=>{B.q='';$('#sq').value='';const s=Math.min((Date.now()-C.t0)/1000,C.dur);B.pg=Math.floor(Math.max(0,rowsC(C.c,C.me,s).findIndex(x=>x.me))/PS);upd()};tab(C.tab);upd()}
@@ -269,9 +283,10 @@ pv(p,$('#cp'),(ok,att)=>{if(m.t!=null)return;if(ok){m.t=Math.min((Date.now()-C.t
 function upd(){if(!C)return;const s=Math.min((Date.now()-C.t0)/1000,C.dur);$('#tm')&&($('#tm').textContent=fmt(C.dur-s));$('#sd')&&drawB(C.c,C.me,s,upd,true);if(s>=C.dur&&!C.over)finish()}
 function finish(){clearInterval(tick);if(!C||C.over)return;C.over=true;const c=C.c,me=C.me,rows=rowsC(c,me,C.dur),mine=rows.find(x=>x.me),rank=mine.rk,n=rows.length;let dl=0;
 if(C.ranked){dl=ratingDelta(rank,S.rating,rows.filter(x=>!x.me).map(x=>x.u.rt));S.rating=Math.max(0,S.rating+dl);S.peak=Math.max(S.peak||1000,S.rating);
-S.hist.push({d:new Date().toLocaleDateString('vi-VN'),c:c.name,rank,n,s:mine.n,dl});S.contests[c.id]={state:'done',me,rank,n,score:mine.sc,solved:mine.n,dl,at:Date.now()}}
-me.forEach((m,i)=>{if(m.t!=null)S.done[c.ids[i]]=1});S.run=null;save();nav();const rk=C.ranked;C=null;B.pg=0;B.q='';const again=()=>drawB(c,me,c.dur*60,again);
-$('#main').innerHTML=`<h1>🏁 Kết thúc · ${esc(c.name)}</h1><div class="stats"><div class="stat"><b>${rank}/${n}</b>thứ hạng</div><div class="stat"><b>${mine.n}/${c.ids.length}</b>bài giải</div><div class="stat"><b>${mine.sc}</b>điểm</div><div class="stat"><b class="${dl>=0?'ok':'no'}">${rk?(dl>=0?'+':'')+dl:'—'}</b>${rk?'rating → '+S.rating:'thi lại, không tính rating'}</div></div><h2>Bảng xếp hạng cuối</h2><div class="bar"><input id="sq" placeholder="Tìm người dùng..." style="flex:1;min-width:160px"></div><div id="sd"></div><div id="pn"></div><div style="margin-top:16px"><button class="btn pri" id="bk2">Về danh sách contest</button></div>`;
+S.hist.push({d:new Date().toLocaleDateString('vi-VN'),c:c.name,rank,n,s:mine.n,dl})}
+if(C.first)S.contests[c.id]={state:'done',me,rank,n,score:mine.sc,solved:mine.n,dl,rated:C.ranked,at:Date.now()}
+S.run=null;save();nav();const rk=C.ranked;C=null;B.pg=0;B.q='';const again=()=>drawB(c,me,c.dur*60,again);
+$('#main').innerHTML=`<h1>🏁 Kết thúc · ${esc(c.name)}</h1><div class="stats"><div class="stat"><b>${rank}/${n}</b>thứ hạng</div><div class="stat"><b>${mine.n}/${c.ids.length}</b>bài giải</div><div class="stat"><b>${mine.sc}</b>điểm</div><div class="stat"><b class="${dl>=0?'ok':'no'}">${rk?(dl>=0?'+':'')+dl:'—'}</b>${rk?'rating → '+S.rating:'không tính rating'}</div></div><h2>Bảng xếp hạng cuối</h2><div class="bar"><input id="sq" placeholder="Tìm người dùng..." style="flex:1;min-width:160px"></div><div id="sd"></div><div id="pn"></div><div style="margin-top:16px"><button class="btn pri" id="bk2">Về danh sách contest</button></div>`;
 $('#bk2').onclick=()=>go('contest');$('#sq').oninput=e=>{B.q=e.target.value.trim().toLowerCase();B.pg=0;again()};again()}
 
 /* --- Bảng xếp hạng mùa giải (kiểu hackathon) --- */
@@ -320,5 +335,6 @@ return `<div class="v no"><b>✗ ${esc(f.status)}</b> trên test #${f.n} · ${R.
 function gen(){$('#main').innerHTML=`<h1>✨ AI tạo bài</h1><p class="mu">Claude soạn đề mới. Với bài viết code, AI viết thêm lời giải mẫu và đáp án cho từng test.</p><div class="bar"><input id="gt" placeholder="Chủ đề (vd: vector, DP, BFS) hoặc để trống" style="flex:1;min-width:200px"><select id="gl">${[1,2,3].map(i=>`<option value="${i}">${LV[i]}</option>`).join('')}</select><select id="gy"><option value="code">Viết code (chấm test case)</option><option value="mcq">Trắc nghiệm</option></select><button class="btn pri" id="gb">Tạo bài</button></div><div id="gs"></div>`;
 $('#gb').onclick=async()=>{const b=$('#gb');b.disabled=true;$('#gs').innerHTML='<div class="v">⏳ Đang tạo bài, có thể mất 20–40 giây...</div>';
 try{const r=await fetch('/api/generate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({topic:$('#gt').value,lv:+$('#gl').value,ty:$('#gy').value})});let d;try{d=await r.json()}catch(e){throw new Error('Server không phản hồi đúng (HTTP '+r.status+')')}if(!r.ok)throw new Error(d.error||r.status);d.id=P.length;P.push(d);S.custom.push(d);save();nav();openP(d.id)}catch(e){b.disabled=false;$('#gs').innerHTML='<div class="v no">Không tạo được: '+esc(e.message)+'</div>'}}}
-if(S.run&&CT.some(x=>x.id===S.run.id))startC(S.run.id,true);else{S.run=null;go('home')}
+buildCT();if(S.run&&CT.some(x=>x.id===S.run.id))startC(S.run.id,true);else{S.run=null;go('home')}
+loadToday();
 </script></body></html>
