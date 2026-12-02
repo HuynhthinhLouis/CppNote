@@ -13,11 +13,14 @@ async function viaAI(code, tests, problem) {
 
 async function viaJudge0(code, tests) {
   const { run } = require('./_judge0');
-  const rs = await Promise.all(tests.map(t => run(code, String(t.i))));
-  return rs.map((r, k) => {
-    const ok = r.id === 3 && norm(r.out) === norm(tests[k].o);
-    return { ok, status: ok ? 'AC' : r.id === 3 ? 'Wrong Answer' : r.status, time: r.time, got: r.out.slice(0, 300), err: r.err };
-  });
+  const out = [];
+  for (const t of tests) { // chạy lần lượt và dừng ở test sai đầu tiên để tiết kiệm hạn mức
+    const r = await run(code, String(t.i));
+    const ok = r.id === 3 && norm(r.out) === norm(t.o);
+    out.push({ ok, status: ok ? 'AC' : r.id === 3 ? 'Wrong Answer' : r.status, time: r.time, got: r.out.slice(0, 300), err: r.err });
+    if (!ok) break;
+  }
+  return out;
 }
 
 module.exports = async (req, res) => {
@@ -30,7 +33,7 @@ module.exports = async (req, res) => {
     const out = MODE === 'ai' ? await viaAI(code, tests, problem) : await viaJudge0(code, tests);
     const k = out.findIndex(x => !x.ok);
     res.status(200).json({
-      mode: MODE, ok: k < 0, passed: out.filter(x => x.ok).length, total: out.length,
+      mode: MODE, ok: k < 0, passed: out.filter(x => x.ok).length, total: tests.length,
       tests: out.map(({ ok, status, time }) => ({ ok, status, time })),
       first: k < 0 ? null : { n: k + 1, status: out[k].status, input: String(tests[k].i).slice(0, 300), expected: String(tests[k].o).slice(0, 300), got: out[k].got, err: out[k].err }
     });
