@@ -1,14 +1,8 @@
-// ============ CẤU HÌNH FIREBASE ============
-// Firebase Console → Project settings → Your apps → Web app → "SDK setup and configuration" → Config.
-// Dán các giá trị vào đây. Để trống apiKey thì web vẫn chạy bình thường nhưng chỉ lưu trên trình duyệt (localStorage).
-window.FIREBASE_CONFIG = {
-  apiKey: "",
-  authDomain: "",
-  projectId: "",
-  storageBucket: "",
-  messagingSenderId: "",
-  appId: ""
+const firebaseConfig = {
+  apiKey: "AIzaSyA354ZLvfMawdMK1QRn9Gs53vEMtPD0yE8",
+  authDomain: "cppnote-679d1.firebaseapp.com",
+  projectId: "cppnote-679d1",
+  storageBucket: "cppnote-679d1.firebasestorage.app",
+  messagingSenderId: "1040332317814",
+  appId: "1:1040332317814:web:1154e082892c64304feb57"
 };
-
-// Bật / tắt người dùng ảo (bảng xếp hạng, bài nộp, thí sinh contest, bình luận do hệ thống mô phỏng).
-window.BOTS_ENABLED = true;
