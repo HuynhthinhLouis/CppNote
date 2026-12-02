@@ -1,0 +1,35 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function owner(uid) { return signedIn() && request.auth.uid == uid; }
+
+    // Dữ liệu riêng của từng người (tiến độ, ghi chú, bài nộp)
+    match /userdata/{uid} {
+      allow read: if owner(uid);
+      allow write: if owner(uid) && request.resource.data.keys().hasOnly(['json', 'updated'])
+                   && request.resource.data.json is string && request.resource.data.json.size() < 900000;
+    }
+    // Hồ sơ công khai (bảng xếp hạng)
+    match /users/{uid} {
+      allow read: if signedIn();
+      allow create, update: if owner(uid)
+        && request.resource.data.keys().hasOnly(['name', 'photo', 'solved', 'points', 'contests', 'rating', 'lastSeen'])
+        && request.resource.data.name is string && request.resource.data.name.size() <= 20
+        && request.resource.data.solved is int && request.resource.data.solved >= 0 && request.resource.data.solved < 100000;
+    }
+    // Kết quả thi (bảng điểm)
+    match /contests/{date}/entries/{uid} {
+      allow read: if signedIn();
+      allow write: if owner(uid) && request.resource.data.n is int && request.resource.data.n >= 0 && request.resource.data.n <= 9
+                   && request.resource.data.name is string && request.resource.data.name.size() <= 20;
+    }
+    // Bình luận
+    match /comments/{key}/items/{id} {
+      allow read: if signedIn();
+      allow create: if signedIn() && request.resource.data.uid == request.auth.uid
+                    && request.resource.data.text is string && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 500;
+      allow delete: if signedIn() && resource.data.uid == request.auth.uid;
+    }
+  }
+}
